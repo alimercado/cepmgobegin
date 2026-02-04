@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
@@ -67,7 +67,14 @@ export default function Alunos() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  // Form state
+  // Debounce search
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchNome);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchNome]);
   const [formNome, setFormNome] = useState('');
   const [formMatricula, setFormMatricula] = useState('');
   const [formDataNascimento, setFormDataNascimento] = useState<Date>();
@@ -330,15 +337,19 @@ export default function Alunos() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const filteredAlunos = safeArray(alunos).filter((aluno) => {
-    const matchNome = safeString(aluno.nome).toLowerCase().includes(searchNome.toLowerCase()) ||
-      safeString(aluno.matricula).toLowerCase().includes(searchNome.toLowerCase());
-    const matchTurma = filterTurma === 'all' || aluno.turma_id === filterTurma;
-    const matchAno = filterAno === 'all' || aluno.ano_entrada.toString() === filterAno;
-    return matchNome && matchTurma && matchAno;
-  });
+  const filteredAlunos = useMemo(() => {
+    return safeArray(alunos).filter((aluno) => {
+      const matchNome = safeString(aluno.nome).toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+        safeString(aluno.matricula).toLowerCase().includes(debouncedSearch.toLowerCase());
+      const matchTurma = filterTurma === 'all' || aluno.turma_id === filterTurma;
+      const matchAno = filterAno === 'all' || aluno.ano_entrada.toString() === filterAno;
+      return matchNome && matchTurma && matchAno;
+    });
+  }, [alunos, debouncedSearch, filterTurma, filterAno]);
 
-  const anosEntrada = [...new Set(alunos.map((a) => a.ano_entrada))].sort((a, b) => b - a);
+  const anosEntrada = useMemo(() => {
+    return [...new Set(alunos.map((a) => a.ano_entrada))].sort((a, b) => b - a);
+  }, [alunos]);
 
   return (
     <div className="space-y-6">
@@ -610,64 +621,55 @@ export default function Alunos() {
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : filteredAlunos.length === 0 ? (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-12">
+            <div className="text-center py-12">
               <Users className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
               <h3 className="text-lg font-medium text-foreground mb-2">Nenhum aluno encontrado</h3>
               <p className="text-muted-foreground">
                 {alunos.length === 0 ? 'Comece adicionando alunos ao sistema.' : 'Tente ajustar os filtros de busca.'}
               </p>
-            </motion.div>
+            </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <AnimatePresence>
-                {filteredAlunos.map((aluno, index) => (
-                  <motion.div
-                    key={aluno.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ delay: index * 0.05 }}
-                    onClick={() => navigate(`/alunos/${aluno.id}`)}
-                    className="card-military p-4 cursor-pointer group"
-                  >
-                    <div className="flex flex-row items-center gap-3 text-left">
-                      {/* Avatar */}
-                      <motion.div
-                        whileHover={{ scale: 1.1 }}
-                        className="relative w-12 h-12 rounded-full overflow-hidden bg-muted border-2 border-border group-hover:border-accent transition-all shrink-0"
-                      >
-                        {aluno.foto_url && aluno.consentimento_imagem ? (
-                          <img src={aluno.foto_url} alt={aluno.nome} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-primary/10">
-                            <User className="h-5 w-5 text-primary" />
-                          </div>
-                        )}
-                      </motion.div>
-
-                      <div className="flex-1 min-w-0">
-                        {/* Matrícula Badge */}
-                        {aluno.matricula && (
-                          <span className="inline-flex items-center gap-1 text-[10px] bg-accent/20 text-accent px-1.5 py-0.5 rounded-full mb-0.5">
-                            <IdCard className="h-3 w-3" />
-                            {aluno.matricula}
-                          </span>
-                        )}
-                        <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors truncate text-sm">
-                          {aluno.nome}
-                        </h3>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {aluno.turma?.nome || 'Sem turma'} • {aluno.turno}
-                        </p>
-                      </div>
-
-                      <div className="shrink-0">
-                        <GradeBadge nota={aluno.nota_disciplinar} />
-                      </div>
+              {filteredAlunos.map((aluno) => (
+                <div
+                  key={aluno.id}
+                  onClick={() => navigate(`/alunos/${aluno.id}`)}
+                  className="card-military p-4 cursor-pointer group hover:border-accent transition-colors"
+                >
+                  <div className="flex flex-row items-center gap-3 text-left">
+                    {/* Avatar */}
+                    <div className="relative w-12 h-12 rounded-full overflow-hidden bg-muted border-2 border-border group-hover:border-accent transition-all shrink-0">
+                      {aluno.foto_url && aluno.consentimento_imagem ? (
+                        <img src={aluno.foto_url} alt={aluno.nome} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-primary/10">
+                          <User className="h-5 w-5 text-primary" />
+                        </div>
+                      )}
                     </div>
-                  </motion.div>
-                ))}
-              </AnimatePresence>
+
+                    <div className="flex-1 min-w-0">
+                      {/* Matrícula Badge */}
+                      {aluno.matricula && (
+                        <span className="inline-flex items-center gap-1 text-[10px] bg-accent/20 text-accent px-1.5 py-0.5 rounded-full mb-0.5">
+                          <IdCard className="h-3 w-3" />
+                          {aluno.matricula}
+                        </span>
+                      )}
+                      <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors truncate text-sm">
+                        {aluno.nome}
+                      </h3>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {aluno.turma?.nome || 'Sem turma'} • {aluno.turno}
+                      </p>
+                    </div>
+
+                    <div className="shrink-0">
+                      <GradeBadge nota={aluno.nota_disciplinar} />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </TabsContent>

@@ -109,14 +109,7 @@ export default function PortalPais() {
                     aluno,
                     turma: aluno.turma,
                     faltas: faltas || [],
-<<<<<<< HEAD
-                    anotacoes: (anotacoes || []).filter((a: any) => {
-                        const desc = (a.descricao || '').toLowerCase();
-                        return !desc.includes('teste') && !desc.includes('ler mais');
-                    }),
-=======
                     anotacoes: anotacoes || [],
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                     agenda: agenda || []
                 });
                 toast.success('Acesso concedido (Modo Aluno)!');
@@ -136,20 +129,8 @@ export default function PortalPais() {
                 if (error || !data || data.error) {
                     toast.error(error?.message || data?.error || 'Matrícula ou data de nascimento inválida.');
                 } else {
-<<<<<<< HEAD
-                    const filteredData = {
-                        ...data,
-                        anotacoes: (data.anotacoes || []).filter((a: any) => {
-                            const desc = (a.descricao || '').toLowerCase();
-                            return !desc.includes('teste') && !desc.includes('ler mais');
-                        })
-                    };
-                    toast.success('Acesso concedido!');
-                    setDashboardData(filteredData);
-=======
                     toast.success('Acesso concedido!');
                     setDashboardData(data);
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                 }
             }
         } catch (error) {

@@ -46,17 +46,11 @@ export default function TurmaDetalhe() {
     // Form states for bulk actions (mirrored from AlunoDetalhe)
     const [anotacaoTipo, setAnotacaoTipo] = useState<string>('');
     const [anotacaoDesc, setAnotacaoDesc] = useState('');
-<<<<<<< HEAD
     const [anotacaoData, setAnotacaoData] = useState<Date | undefined>(new Date());
 
     const [elogioTipo, setElogioTipo] = useState<string>('');
     const [elogioDesc, setElogioDesc] = useState('');
     const [elogioData, setElogioData] = useState<Date | undefined>(new Date());
-
-=======
-    const [elogioTipo, setElogioTipo] = useState<string>('');
-    const [elogioDesc, setElogioDesc] = useState('');
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     const [faltaDataInicio, setFaltaDataInicio] = useState<Date | undefined>();
     const [faltaDataFim, setFaltaDataFim] = useState<Date | undefined>();
     const [faltaMotivo, setFaltaMotivo] = useState('');
@@ -98,11 +92,8 @@ export default function TurmaDetalhe() {
         setIsBulkProcessing(true);
         try {
             const anoLetivo = turma?.ano_letivo || new Date().getFullYear();
-<<<<<<< HEAD
             // Custom date override (backdating)
             const dateToSave = anotacaoData ? anotacaoData.toISOString() : new Date().toISOString();
-=======
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
 
             for (const aluno of alunos) {
                 let deltaTotal = 0;
@@ -113,7 +104,6 @@ export default function TurmaDetalhe() {
                     tipo: anotacaoTipo as any,
                     descricao: anotacaoDesc,
                     lancado_por: user?.id,
-<<<<<<< HEAD
                     ano_letivo: anoLetivo,
                     created_at: dateToSave
                 });
@@ -139,42 +129,6 @@ export default function TurmaDetalhe() {
                 }
 
                 // Remove one instance of current type (simulating "before insert")
-=======
-                    ano_letivo: anoLetivo
-                });
-
-                // 2. Acúmulos (Busca individual para lógica exata)
-                const { data: anotacoes } = await supabase.from('anotacoes').select('tipo').eq('aluno_id', aluno.id);
-
-                // Use new helper function
-                const currentAnotacoes = anotacoes || [];
-                // Note: The helper assumes the new annotation is NOT in the list yet if we were passing in the list *before* insertion.
-                // But here we just inserted it. 
-                // However, our helper `calculateAccumulationTerms` logic:
-                // "const newLeves = newAnotacaoTipo === 'leve' ? leves + 1 : leves;"
-                // It ADDS the new type to the count.
-                // So if we pass the list INCLUDING the new annotation, we would double count.
-                // We should pass the list *excluding* the one we just added, OR adjust the helper.
-                // 
-                // Let's look at the helper again:
-                // "const newLeves = newAnotacaoTipo === 'leve' ? leves + 1 : leves;"
-                // It definitely expects `currentAnotacoes` to be the state BEFORE the new one.
-                // But here we query AFTER insertion.
-                // So we should filter out one instance of the new type from the count or simply pass the list WITHOUT the new one.
-                // Since we query *after*, the list `anotacoes` has the new one.
-                // Let's filter it out for the helper to work as designed, or just pass the list and slightly modify usage?
-                // Actually, simpler: The helper logic allows testing "what if I add X".
-                // If we already added X, we can just say "calculate accumulation based on these".
-                // But the helper adds +1.
-                // 
-                // Let's rely on the fact that we can just pass the counts? No, the helper takes the array.
-                // Let's just fetch the annotations ignoring the one we just created? Hard to distinguish.
-                // BETTER STRATEGY: Fetch annotations *before* finding the new one? No, race conditions.
-                // 
-                // Let's just manually adjust the list passed to the helper.
-                // If we just inserted 'leve', remove one 'leve' from the list we pass to the helper.
-
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                 const SafeAnotacoesForHelper = [...currentAnotacoes];
                 const indexToRemove = SafeAnotacoesForHelper.findIndex(a => a.tipo === anotacaoTipo);
                 if (indexToRemove >= 0) {
@@ -188,12 +142,8 @@ export default function TurmaDetalhe() {
                         aluno_id: aluno.id,
                         tipo: term.tipo as any,
                         valor_desconto: term.valor_desconto,
-<<<<<<< HEAD
                         motivo: term.motivo + ' (coletiva)',
                         created_at: dateToSave
-=======
-                        motivo: term.motivo + ' (coletiva)'
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                     });
                     deltaTotal -= Number(term.valor_desconto);
                 }
@@ -208,10 +158,7 @@ export default function TurmaDetalhe() {
             toast({ title: 'Anotações registradas em lote!' });
             setAnotacaoTipo('');
             setAnotacaoDesc('');
-<<<<<<< HEAD
             setAnotacaoData(new Date());
-=======
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
             fetchData();
         } catch (error: any) {
             toast({ title: 'Erro no lançamento em lote', description: error.message, variant: 'destructive' });
@@ -231,11 +178,8 @@ export default function TurmaDetalhe() {
         try {
             const anoLetivo = turma?.ano_letivo || new Date().getFullYear();
             const delta = ELOGIO_VALORES[elogioTipo] || 0;
-<<<<<<< HEAD
             // Custom date override
             const dateToSave = elogioData ? elogioData.toISOString() : new Date().toISOString();
-=======
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
 
             for (const aluno of alunos) {
                 await supabase.from('elogios').insert({
@@ -243,12 +187,8 @@ export default function TurmaDetalhe() {
                     tipo: elogioTipo as any,
                     descricao: elogioDesc || 'Elogio coletivo para a turma',
                     lancado_por: user?.id,
-<<<<<<< HEAD
                     ano_letivo: anoLetivo,
                     created_at: dateToSave
-=======
-                    ano_letivo: anoLetivo
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                 });
 
                 const currentGrade = Number(aluno.nota_disciplinar) || 0;
@@ -258,10 +198,7 @@ export default function TurmaDetalhe() {
             toast({ title: 'Elogios registrados em lote!' });
             setElogioTipo('');
             setElogioDesc('');
-<<<<<<< HEAD
             setElogioData(new Date());
-=======
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
             fetchData();
         } catch (error: any) {
             toast({ title: 'Erro no lançamento em lote', description: error.message, variant: 'destructive' });
@@ -282,12 +219,8 @@ export default function TurmaDetalhe() {
             const anoLetivo = turma?.ano_letivo || new Date().getFullYear();
 
             for (const aluno of alunos) {
-<<<<<<< HEAD
                 // Override created_at with Start Date
                 const dateToSave = faltaDataInicio ? format(faltaDataInicio, "yyyy-MM-dd'T'12:00:00") : new Date().toISOString();
-
-=======
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                 await supabase.from('faltas').insert({
                     aluno_id: aluno.id,
                     data_inicio: format(faltaDataInicio, 'yyyy-MM-dd'),
@@ -295,12 +228,8 @@ export default function TurmaDetalhe() {
                     motivo: faltaMotivo,
                     detalhes: faltaDetalhes || 'Falta coletiva registrada pela turma',
                     lancado_por: user?.id,
-<<<<<<< HEAD
                     ano_letivo: anoLetivo,
                     created_at: dateToSave
-=======
-                    ano_letivo: anoLetivo
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                 });
             }
 
@@ -411,7 +340,6 @@ export default function TurmaDetalhe() {
                         </TabsList>
 
                         <TabsContent value="anotacoes" className="space-y-3 mt-0">
-<<<<<<< HEAD
                             <div className="flex gap-2">
                                 <Select value={anotacaoTipo} onValueChange={setAnotacaoTipo}>
                                     <SelectTrigger className="h-9 w-1/2"><SelectValue placeholder="Tipo da anotação" /></SelectTrigger>
@@ -424,17 +352,6 @@ export default function TurmaDetalhe() {
                                 </Select>
                                 <DateInput value={anotacaoData} onChange={setAnotacaoData} placeholder="Data" className="w-1/2" />
                             </div>
-=======
-                            <Select value={anotacaoTipo} onValueChange={setAnotacaoTipo}>
-                                <SelectTrigger className="h-9"><SelectValue placeholder="Tipo da anotação" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="leve">Leve (acumula)</SelectItem>
-                                    <SelectItem value="media">Média (acumula)</SelectItem>
-                                    <SelectItem value="grave">Grave (-0.50)</SelectItem>
-                                    <SelectItem value="gravissima">Gravíssima (-1.00)</SelectItem>
-                                </SelectContent>
-                            </Select>
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                             <Textarea
                                 placeholder="Descrição da anotação coletiva..."
                                 value={anotacaoDesc}
@@ -448,7 +365,6 @@ export default function TurmaDetalhe() {
                         </TabsContent>
 
                         <TabsContent value="elogios" className="space-y-3 mt-0">
-<<<<<<< HEAD
                             <div className="flex gap-2">
                                 <Select value={elogioTipo} onValueChange={setElogioTipo}>
                                     <SelectTrigger className="h-9 w-1/2"><SelectValue placeholder="Tipo do elogio" /></SelectTrigger>
@@ -460,16 +376,6 @@ export default function TurmaDetalhe() {
                                 </Select>
                                 <DateInput value={elogioData} onChange={setElogioData} placeholder="Data" className="w-1/2" />
                             </div>
-=======
-                            <Select value={elogioTipo} onValueChange={setElogioTipo}>
-                                <SelectTrigger className="h-9"><SelectValue placeholder="Tipo do elogio" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="coletivo">🎉 Coletivo (+0.20)</SelectItem>
-                                    <SelectItem value="individual">⭐ Individual (+0.40)</SelectItem>
-                                    <SelectItem value="mencao_honrosa">🏆 Menção Honrosa (+0.60)</SelectItem>
-                                </SelectContent>
-                            </Select>
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                             <Textarea
                                 placeholder="Descrição do elogio coletivo..."
                                 value={elogioDesc}
@@ -484,13 +390,8 @@ export default function TurmaDetalhe() {
 
                         <TabsContent value="faltas" className="space-y-2 mt-0">
                             <div className="grid grid-cols-2 gap-2">
-<<<<<<< HEAD
                                 <DateInput value={faltaDataInicio} onChange={setFaltaDataInicio} placeholder="Data Início" />
                                 <DateInput value={faltaDataFim} onChange={setFaltaDataFim} placeholder="Data Fim" />
-=======
-                                <DateInput label="Início" date={faltaDataInicio} setDate={setFaltaDataInicio} />
-                                <DateInput label="Fim" date={faltaDataFim} setDate={setFaltaDataFim} />
->>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                             </div>
                             <Input placeholder="Motivo da falta coletiva" value={faltaMotivo} onChange={e => setFaltaMotivo(e.target.value)} className="h-9 text-sm" />
                             <Button className="w-full h-9 bg-blue-600 hover:bg-blue-700 text-white" size="sm" onClick={handleBulkFalta} disabled={isBulkProcessing || alunos.length === 0}>

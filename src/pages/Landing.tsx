@@ -19,7 +19,11 @@ export default function Landing() {
         },
         {
             id: 'pais',
+<<<<<<< HEAD
+            title: 'Portal da Família',
+=======
             title: 'Portal dos Pais',
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
             description: 'Acompanhamento do desempenho, frequência e comportamento do aluno.',
             icon: Users,
             path: '/pais',
@@ -52,7 +56,11 @@ export default function Landing() {
                 </p>
             </motion.div>
 
+<<<<<<< HEAD
+            <div className="grid md:grid-cols-2 gap-6 w-full max-w-4xl">
+=======
             <div className="grid md:grid-cols-3 gap-6 w-full max-max-6xl">
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                 {roles.map((role, index) => (
                     <motion.div
                         key={role.title}
@@ -60,7 +68,11 @@ export default function Landing() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.1 }}
                         onClick={() => navigate(role.path)}
+<<<<<<< HEAD
+                        className={`card-military p-8 bg-card/95 backdrop-blur-md border-b-4 border-b-accent shadow-xl hover:shadow-2xl transition-all cursor-pointer group flex flex-col h-full ${role.id === 'alunos' ? 'hidden' : ''}`}
+=======
                         className="card-military p-8 bg-card/95 backdrop-blur-md border-b-4 border-b-accent shadow-xl hover:shadow-2xl transition-all cursor-pointer group flex flex-col h-full"
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                     >
                         <div className="flex-1">
                             <div className="mb-6 flex justify-center">

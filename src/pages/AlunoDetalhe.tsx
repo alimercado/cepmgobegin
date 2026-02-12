@@ -79,6 +79,13 @@ export default function AlunoDetalhe() {
   const [elogioDesc, setElogioDesc] = useState('');
   const [novaTurma, setNovaTurma] = useState('');
 
+<<<<<<< HEAD
+  // Date states for forms
+  const [anotacaoData, setAnotacaoData] = useState<Date | undefined>(new Date());
+  const [elogioData, setElogioData] = useState<Date | undefined>(new Date());
+
+=======
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
   // Faltas form state
   const [faltaDataInicio, setFaltaDataInicio] = useState<Date | undefined>();
   const [faltaDataFim, setFaltaDataFim] = useState<Date | undefined>();
@@ -169,6 +176,28 @@ export default function AlunoDetalhe() {
     const anos = new Set<number>();
 
     // Map anotações
+<<<<<<< HEAD
+    const anotacoesFormatted: HistoricoItem[] = (anotacoes.data || [])
+      .filter(a => {
+        const desc = (a.descricao || '').toLowerCase();
+        return !desc.includes('teste') && !desc.includes('ler mais');
+      })
+      .map(a => {
+        const ano = a.ano_letivo || new Date(a.created_at).getFullYear();
+        anos.add(ano);
+        return {
+          id: a.id,
+          category: 'anotacao' as const,
+          tipo: a.tipo,
+          label: ANOTACAO_LABELS[a.tipo] || a.tipo,
+          descricao: a.descricao,
+          peso: a.tipo === 'grave' ? '-0.50' : a.tipo === 'gravissima' ? '-1.00' : '0.00',
+          created_at: a.created_at || '',
+          ano_letivo: ano,
+          profile: a.lancado_por ? { nome: profilesMap.get(a.lancado_por) || '-' } : undefined
+        };
+      });
+=======
     const anotacoesFormatted: HistoricoItem[] = (anotacoes.data || []).map(a => {
       const ano = a.ano_letivo || new Date(a.created_at).getFullYear();
       anos.add(ano);
@@ -184,6 +213,7 @@ export default function AlunoDetalhe() {
         profile: a.lancado_por ? { nome: profilesMap.get(a.lancado_por) || '-' } : undefined
       };
     });
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
 
     // Map termos
     const termosFormatted: HistoricoItem[] = (termos.data || []).map(t => {
@@ -223,13 +253,38 @@ export default function AlunoDetalhe() {
     const faltasFormatted: HistoricoItem[] = (faltas.data || []).map(f => {
       const ano = f.ano_letivo || new Date(f.created_at).getFullYear();
       anos.add(ano);
+<<<<<<< HEAD
+      // Format strict description
+      const safeFormat = (dateStr: string) => {
+        if (!dateStr) return 'Data Inválida';
+        // Treat as PURE DATE: Handle ISO string (remove 'T' onwards)
+        const cleanDate = dateStr.split('T')[0];
+        const parts = cleanDate.split('-');
+
+        if (parts.length === 3) {
+          const [y, m, d] = parts;
+          return `${d}/${m}/${y}`;
+        }
+        return cleanDate;
+      };
+      const periodo = `Ocorrência em: ${safeFormat(f.data_inicio)} até ${safeFormat(f.data_fim)}`;
+      const descCompleta = f.detalhes ? `${f.detalhes} (${periodo})` : periodo;
+
+=======
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
       return {
         id: f.id,
         category: 'falta' as const,
         tipo: 'falta',
         label: f.motivo,
+<<<<<<< HEAD
+        descricao: descCompleta,
+        peso: '0.00',
+        // Revert: Use system created_at for stability as requested
+=======
         descricao: f.detalhes || `${format(new Date(f.data_inicio), 'dd/MM/yyyy')} a ${format(new Date(f.data_fim), 'dd/MM/yyyy')}`,
         peso: '0.00',
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
         created_at: f.created_at,
         ano_letivo: ano,
         profile: f.lancado_por ? { nome: profilesMap.get(f.lancado_por) || '-' } : undefined
@@ -244,7 +299,10 @@ export default function AlunoDetalhe() {
   };
 
 
+<<<<<<< HEAD
+=======
 
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
   /**
    * Atualiza a nota do aluno no banco de dados de forma incremental.
    * Respeita o valor ATUAL salvo no banco.
@@ -307,8 +365,13 @@ export default function AlunoDetalhe() {
   };
 
   const handleAnotacao = async () => {
+<<<<<<< HEAD
+    if (!anotacaoTipo || !anotacaoDesc.trim() || !anotacaoData) {
+      toast({ title: 'Preencha todos os campos e a data', variant: 'destructive' });
+=======
     if (!anotacaoTipo || !anotacaoDesc.trim()) {
       toast({ title: 'Preencha todos os campos', variant: 'destructive' });
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
       return;
     }
     setSaving(true);
@@ -316,17 +379,32 @@ export default function AlunoDetalhe() {
     const anoLetivo = getCurrentAnoLetivo();
     let deltaTotal = 0;
 
+<<<<<<< HEAD
+    // 1. Inserir anotação com data customizada (backdating via created_at)
+    // Se o usuário selecionou uma data, usamos ela. Se não, usamos agora.
+    const dateToSave = anotacaoData ? anotacaoData.toISOString() : new Date().toISOString();
+
+=======
     // 1. Inserir anotação
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     await supabase.from('anotacoes').insert({
       aluno_id: id as string,
       tipo: anotacaoTipo as 'leve' | 'media' | 'grave' | 'gravissima',
       descricao: anotacaoDesc,
       lancado_por: user?.id,
+<<<<<<< HEAD
+      ano_letivo: anoLetivo,
+      created_at: dateToSave
+    });
+
+    // 2. Verificar acúmulos e aplicar termos
+=======
       ano_letivo: anoLetivo
     });
 
     // 2. Verificar acúmulos e aplicar termos (que geram desconto na nota)
     // FIX: Buscar último termo para resetar contagem
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     const { data: lastTermoData } = await supabase
       .from('termos')
       .select('created_at')
@@ -337,7 +415,10 @@ export default function AlunoDetalhe() {
 
     const lastTermoDate = lastTermoData?.created_at ? new Date(lastTermoData.created_at) : null;
 
+<<<<<<< HEAD
+=======
     // Buscar anotações com data para filtrar
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     const { data: anotacoes } = await supabase
       .from('anotacoes')
       .select('tipo, created_at')
@@ -345,11 +426,21 @@ export default function AlunoDetalhe() {
 
     let currentAnotacoes = anotacoes || [];
 
+<<<<<<< HEAD
+=======
     // Filter annotations AFTER the last Termo (Hard Reset Rule)
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     if (lastTermoDate) {
       currentAnotacoes = currentAnotacoes.filter(a => new Date(a.created_at) > lastTermoDate);
     }
 
+<<<<<<< HEAD
+    const SafeAnotacoesForHelper = [...currentAnotacoes];
+    // A função helper adiciona +1 ao tipo atual para verificar se atingiu o limite.
+    // Como acabamos de inserir, o novo registro JÁ ESTÁ na lista retornada pelo select (se o banco for rápido)
+    // ou precisamos garantir que a lógica de contagem esteja certa.
+    // Vamos remover 1 ocorrência do tipo atual da lista recuperada para simular "estado anterior" + "novo".
+=======
     // NOTE: We just inserted the annotation, so it IS in the list returned by select.
     // However, our helper calculates accumulation assuming we represent the state BEFORE adding the new one + the new one type.
     // If we pass the list WITH the new one, it might double count or misinterpret.
@@ -357,6 +448,7 @@ export default function AlunoDetalhe() {
     // So we must remove ONE instance of the current type from the list to simulate "previous state".
 
     const SafeAnotacoesForHelper = [...currentAnotacoes];
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     const indexToRemove = SafeAnotacoesForHelper.findIndex(a => a.tipo === anotacaoTipo);
     if (indexToRemove >= 0) {
       SafeAnotacoesForHelper.splice(indexToRemove, 1);
@@ -369,12 +461,21 @@ export default function AlunoDetalhe() {
         aluno_id: id,
         tipo: term.tipo as any,
         valor_desconto: term.valor_desconto,
+<<<<<<< HEAD
+        motivo: term.motivo,
+        created_at: dateToSave // Mantém coerência temporal se possível
+=======
         motivo: term.motivo
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
       });
       deltaTotal -= Number(term.valor_desconto);
     }
 
+<<<<<<< HEAD
+    // 3. Atualizar nota
+=======
     // 3. Atualizar nota se houver delta
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     if (deltaTotal !== 0) {
       await atualizarNotaIncremental(deltaTotal);
     }
@@ -382,29 +483,52 @@ export default function AlunoDetalhe() {
     fetchAllHistorico();
     setAnotacaoTipo('');
     setAnotacaoDesc('');
+<<<<<<< HEAD
+    setAnotacaoData(new Date()); // Reset date to today
+=======
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     setSaving(false);
     toast({ title: 'Anotação registrada!' });
   };
 
   const handleElogio = async () => {
+<<<<<<< HEAD
+    if (!elogioTipo || !elogioData) { toast({ title: 'Selecione o tipo e a data', variant: 'destructive' }); return; }
+=======
     if (!elogioTipo) { toast({ title: 'Selecione o tipo', variant: 'destructive' }); return; }
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     setSaving(true);
 
     const anoLetivo = getCurrentAnoLetivo();
     const delta = ELOGIO_VALORES[elogioTipo] || 0;
 
+<<<<<<< HEAD
+    // Custom date override
+    const dateToSave = elogioData ? elogioData.toISOString() : new Date().toISOString();
+
+=======
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     await supabase.from('elogios').insert({
       aluno_id: id as string,
       tipo: elogioTipo as 'coletivo' | 'individual' | 'mencao_honrosa',
       descricao: elogioDesc,
       lancado_por: user?.id,
+<<<<<<< HEAD
+      ano_letivo: anoLetivo,
+      created_at: dateToSave
+=======
       ano_letivo: anoLetivo
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     });
 
     await atualizarNotaIncremental(delta);
     fetchAllHistorico();
     setElogioTipo('');
     setElogioDesc('');
+<<<<<<< HEAD
+    setElogioData(new Date()); // Reset
+=======
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     setSaving(false);
     toast({ title: 'Elogio registrado!' });
   };
@@ -418,6 +542,11 @@ export default function AlunoDetalhe() {
       toast({ title: 'Aluno já está nesta turma', variant: 'destructive' });
       return;
     }
+<<<<<<< HEAD
+    if (!confirm('Deseja realmente transferir este aluno para a nova turma?')) return;
+
+=======
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     const { error } = await supabase.from('alunos').update({ turma_id: novaTurma }).eq('id', id);
     if (error) {
       toast({ title: 'Erro ao mudar turma', variant: 'destructive' });
@@ -549,7 +678,19 @@ export default function AlunoDetalhe() {
                     className="border-b border-muted hover:bg-muted/50"
                   >
                     <td className="p-2 whitespace-nowrap">
+<<<<<<< HEAD
+                      {(() => {
+                        try {
+                          const date = new Date(item.created_at);
+                          if (isNaN(date.getTime())) return '-';
+                          return format(date, 'dd/MM/yyyy HH:mm', { locale: ptBR });
+                        } catch (e) {
+                          return '-';
+                        }
+                      })()}
+=======
                       {format(new Date(item.created_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })}
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                     </td>
                     <td className="p-2 font-mono text-xs">
                       {item.ano_letivo}
@@ -572,8 +713,115 @@ export default function AlunoDetalhe() {
                       </span>
                     </td>
                     <td className="p-2">{item.label}</td>
+<<<<<<< HEAD
+                    <td className="p-2 max-w-[250px]">
+                      {item.descricao ? (
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <div className="group cursor-pointer">
+                              <p className="text-xs text-muted-foreground line-clamp-2 group-hover:text-foreground transition-colors" title="Clique para ver detalhes">
+                                {item.descricao}
+                              </p>
+                            </div>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Detalhes da Ocorrência</DialogTitle>
+                            </DialogHeader>
+                            <div className="mt-4 space-y-3">
+                              <div className="flex items-center gap-2">
+                                <span className={cn(
+                                  'inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium',
+                                  item.category === 'elogio' ? 'bg-primary/20 text-primary' :
+                                    item.category === 'termo' ? 'bg-destructive/20 text-destructive' :
+                                      item.category === 'falta' ? 'bg-blue-500/20 text-blue-600' :
+                                        'bg-orange-500/20 text-orange-600'
+                                )}>
+                                  {item.category === 'elogio' ? 'Elogio' :
+                                    item.category === 'termo' ? 'Termo' :
+                                      item.category === 'falta' ? 'Falta' : 'Anotação'}
+                                </span>
+                                <span className="text-sm text-muted-foreground">•</span>
+                                <span className="text-sm font-bold text-muted-foreground">
+                                  {(() => {
+                                    try {
+                                      const d = new Date(item.created_at);
+                                      return isNaN(d.getTime()) ? '-' : format(d, 'dd/MM/yyyy', { locale: ptBR });
+                                    } catch { return '-'; }
+                                  })()}
+                                </span>
+                              </div>
+
+                              <div>
+                                <p className="font-semibold text-sm text-foreground mb-1">Motivo/Label:</p>
+                                <p className="text-sm text-muted-foreground">{item.label}</p>
+                              </div>
+
+                              <div>
+                                <p className="font-semibold text-sm text-foreground mb-1">Descrição:</p>
+                                <p className="text-base whitespace-pre-wrap bg-muted/20 p-3 rounded-md border border-border/50">{item.descricao}</p>
+                              </div>
+
+                              <div className="pt-2 border-t border-border/50">
+                                <p className="text-xs text-muted-foreground">
+                                  Lançado por: <span className="font-medium text-foreground">{item.profile?.nome || '-'}</span>
+                                </p>
+                              </div>
+                            </div>
+                          </DialogContent>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Detalhes da Ocorrência</DialogTitle>
+                            </DialogHeader>
+                            <div className="mt-4 space-y-3">
+                              <div className="flex items-center gap-2">
+                                <span className={cn(
+                                  'inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium',
+                                  item.category === 'elogio' ? 'bg-primary/20 text-primary' :
+                                    item.category === 'termo' ? 'bg-destructive/20 text-destructive' :
+                                      item.category === 'falta' ? 'bg-blue-500/20 text-blue-600' :
+                                        'bg-orange-500/20 text-orange-600'
+                                )}>
+                                  {item.category === 'elogio' ? 'Elogio' :
+                                    item.category === 'termo' ? 'Termo' :
+                                      item.category === 'falta' ? 'Falta' : 'Anotação'}
+                                </span>
+                                <span className="text-sm text-muted-foreground">•</span>
+                                <span className="text-sm font-bold text-muted-foreground">
+                                  {(() => {
+                                    try {
+                                      const d = new Date(item.created_at);
+                                      return isNaN(d.getTime()) ? '-' : format(d, 'dd/MM/yyyy', { locale: ptBR });
+                                    } catch { return '-'; }
+                                  })()}
+                                </span>
+                              </div>
+
+                              <div>
+                                <p className="font-semibold text-sm text-foreground mb-1">Motivo/Label:</p>
+                                <p className="text-sm text-muted-foreground">{item.label}</p>
+                              </div>
+
+                              <div>
+                                <p className="font-semibold text-sm text-foreground mb-1">Descrição:</p>
+                                <p className="text-base whitespace-pre-wrap break-all bg-muted/20 p-3 rounded-md border border-border/50 max-h-[60vh] overflow-y-auto">{item.descricao}</p>
+                              </div>
+
+                              <div className="pt-2 border-t border-border/50">
+                                <p className="text-xs text-muted-foreground">
+                                  Lançado por: <span className="font-medium text-foreground">{item.profile?.nome || '-'}</span>
+                                </p>
+                              </div>
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
+=======
                     <td className="p-2 max-w-xs truncate" title={item.descricao || '-'}>
                       {item.descricao || '-'}
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                     </td>
                     <td className={cn(
                       'p-2 text-right font-mono',
@@ -653,7 +901,19 @@ export default function AlunoDetalhe() {
                 {/* Data and Label */}
                 <div className="mb-3">
                   <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest mb-1">
+<<<<<<< HEAD
+                    {(() => {
+                      try {
+                        const date = new Date(item.created_at);
+                        if (isNaN(date.getTime())) return '-';
+                        return format(date, "EEEE, d 'de' MMMM 'às' HH:mm", { locale: ptBR });
+                      } catch (e) {
+                        return '-';
+                      }
+                    })()}
+=======
                     {format(new Date(item.created_at), "EEEE, d 'de' MMMM 'às' HH:mm", { locale: ptBR })}
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                   </p>
                   <h3 className="text-base font-bold text-foreground leading-tight">{item.label}</h3>
                 </div>
@@ -661,9 +921,33 @@ export default function AlunoDetalhe() {
                 {/* Description */}
                 {item.descricao && (
                   <div className="bg-muted/30 rounded p-3 mb-3 border-l-2 border-muted">
+<<<<<<< HEAD
+                    {item.descricao.length > 100 ? (
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <p className="text-sm text-foreground/90 whitespace-normal break-words leading-relaxed italic cursor-pointer">
+                            "{item.descricao.substring(0, 100)}..." <span className="text-primary font-bold not-italic text-xs ml-1">(ler mais)</span>
+                          </p>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Detalhes</DialogTitle>
+                          </DialogHeader>
+                          <div className="mt-2">
+                            <p className="text-base whitespace-pre-wrap break-all max-h-[60vh] overflow-y-auto">{item.descricao}</p>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                    ) : (
+                      <p className="text-sm text-foreground/90 whitespace-normal break-words leading-relaxed italic">
+                        "{item.descricao}"
+                      </p>
+                    )}
+=======
                     <p className="text-sm text-foreground/90 whitespace-normal break-words leading-relaxed italic">
                       "{item.descricao}"
                     </p>
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
                   </div>
                 )}
 
@@ -706,7 +990,11 @@ export default function AlunoDetalhe() {
             ))}
           </AnimatePresence>
         </div>
+<<<<<<< HEAD
+      </div >
+=======
       </div>
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
     );
   };
 
@@ -857,6 +1145,20 @@ export default function AlunoDetalhe() {
           </TabsList>
           <TabsContent value="anotacoes" className="card-military p-4 mt-6">
             <div className="space-y-4">
+<<<<<<< HEAD
+              <div className="flex gap-2">
+                <Select value={anotacaoTipo} onValueChange={setAnotacaoTipo}>
+                  <SelectTrigger className="w-1/2"><SelectValue placeholder="Tipo da anotação" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="leve">Leve (acumula)</SelectItem>
+                    <SelectItem value="media">Média (acumula)</SelectItem>
+                    <SelectItem value="grave">Grave (-0.50)</SelectItem>
+                    <SelectItem value="gravissima">Gravíssima (-1.00)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <DateInput value={anotacaoData} onChange={setAnotacaoData} placeholder="Data da Ocorrência" className="w-1/2" />
+              </div>
+=======
               <Select value={anotacaoTipo} onValueChange={setAnotacaoTipo}>
                 <SelectTrigger><SelectValue placeholder="Tipo da anotação" /></SelectTrigger>
                 <SelectContent>
@@ -866,6 +1168,7 @@ export default function AlunoDetalhe() {
                   <SelectItem value="gravissima">Gravíssima (-1.00)</SelectItem>
                 </SelectContent>
               </Select>
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
               <Textarea placeholder="Descrição..." value={anotacaoDesc} onChange={e => setAnotacaoDesc(e.target.value)} />
               <Button onClick={handleAnotacao} disabled={saving} className="btn-military">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Registrar'}
@@ -874,6 +1177,19 @@ export default function AlunoDetalhe() {
           </TabsContent>
           <TabsContent value="elogios" className="card-military p-4 mt-6">
             <div className="space-y-4">
+<<<<<<< HEAD
+              <div className="flex gap-2">
+                <Select value={elogioTipo} onValueChange={setElogioTipo}>
+                  <SelectTrigger className="w-1/2"><SelectValue placeholder="Tipo do elogio" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="coletivo">Coletivo (+0.20)</SelectItem>
+                    <SelectItem value="individual">Individual (+0.40)</SelectItem>
+                    <SelectItem value="mencao_honrosa">Menção Honrosa (+0.60)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <DateInput value={elogioData} onChange={setElogioData} placeholder="Data da Ocorrência" className="w-1/2" />
+              </div>
+=======
               <Select value={elogioTipo} onValueChange={setElogioTipo}>
                 <SelectTrigger><SelectValue placeholder="Tipo do elogio" /></SelectTrigger>
                 <SelectContent>
@@ -882,6 +1198,7 @@ export default function AlunoDetalhe() {
                   <SelectItem value="mencao_honrosa">Menção Honrosa (+0.60)</SelectItem>
                 </SelectContent>
               </Select>
+>>>>>>> 0213b26dd0829c94ba2d6405abf96d0dd5e96e4a
               <Textarea placeholder="Descrição (opcional)" value={elogioDesc} onChange={e => setElogioDesc(e.target.value)} />
               <Button onClick={handleElogio} disabled={saving} className="btn-gold">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Registrar'}

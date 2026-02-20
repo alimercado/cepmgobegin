@@ -25,15 +25,6 @@ export default function Landing() {
             path: '/pais',
             color: 'bg-navy',
             hoverColor: 'hover:bg-navy-light'
-        },
-        {
-            id: 'alunos',
-            title: 'Portal do Aluno',
-            description: 'Consulta de notas, avisos e material didático.',
-            icon: UserRound,
-            path: '/aluno', // Separate route for students
-            color: 'bg-accent',
-            hoverColor: 'hover:bg-accent/80'
         }
     ];
 
@@ -52,7 +43,7 @@ export default function Landing() {
                 </p>
             </motion.div>
 
-            <div className="grid md:grid-cols-3 gap-6 w-full max-w-6xl">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto mt-10">
                 {roles.map((role, index) => (
                     <motion.div
                         key={role.title}

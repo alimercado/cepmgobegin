@@ -19,119 +19,27 @@ export default function PortalPais() {
     const location = useLocation();
     const navigate = useNavigate();
 
-    // Fix: Use 'includes' to handle trailing slashes or query params robustly
-    const isStudentPortal = location.pathname.includes('/aluno');
-
     const handleAccess = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
 
         try {
-            if (isStudentPortal) {
-                // STUDENT ACCESS: Direct query (Does NOT update ultimo_acesso)
+            // PARENT ACCESS: RPC Call (UPDATES ultimo_acesso)
 
-                // 1. Get Aluno - SANITIZED INPUTS
-                // Garantir string e remover espaços (celular/copy-paste)
-                const cleanMatricula = String(matricula).trim();
-                const cleanNascimento = nascimento; // Input type="date" garante YYYY-MM-DD
+            // Formatar data de YYYY-MM-DD para DD/MM/YYYY expected by RPC
+            const dateParts = nascimento.split('-');
+            const formattedDate = `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
 
-                // BUSCA EM 2 ETAPAS para garantir comparação de data correta
-                // 1. Busca pela matrícula (chave primária lógica)
-                const { data: aluno, error: alunoError } = await supabase
-                    .from('alunos')
-                    .select('*, turma:turmas(*)')
-                    .eq('matricula', cleanMatricula)
-                    .maybeSingle();
+            const { data, error } = await supabase.rpc('portal_pais_get_dashboard', {
+                p_matricula: matricula,
+                p_nascimento: formattedDate
+            });
 
-                if (alunoError) {
-                    console.error('Erro ao buscar aluno:', alunoError);
-                    toast.error('Erro ao conectar com o banco de dados.');
-                    setIsLoading(false);
-                    return;
-                }
-
-                // 2. Validação da Data (Comparação Robusta)
-                let isValidLogin = false;
-
-                if (aluno && aluno.data_nascimento) {
-                    // Normaliza data do banco (pode vir como timestamp ou data simples)
-                    const dbDate = new Date(aluno.data_nascimento);
-                    const inputDate = new Date(cleanNascimento);
-
-                    // Compara apenas YYYY-MM-DD (ignorando timezone/horas)
-                    // Adiciona 'T12:00:00' para evitar issues de timezone UTC vs Local se necessário, 
-                    // mas split é mais seguro para string vs string.
-
-                    const dbDateString = aluno.data_nascimento.split('T')[0]; // Pega YYYY-MM-DD se for ISO
-                    const inputDateString = cleanNascimento;
-
-                    if (dbDateString === inputDateString) {
-                        isValidLogin = true;
-                    }
-                }
-
-                if (!aluno || !isValidLogin) {
-                    toast.error('Matrícula ou data de nascimento inválida.');
-                    setIsLoading(false);
-                    return;
-                }
-
-                if (aluno.arquivado) {
-                    toast.error('Aluno arquivado. Entre em contato com a secretaria.');
-                    setIsLoading(false);
-                    return;
-                }
-
-                // 2. Get Faltas
-                const { data: faltas } = await supabase
-                    .from('faltas')
-                    .select('*')
-                    .eq('aluno_id', aluno.id);
-
-                // 3. Get Anotacoes
-                const { data: anotacoes } = await supabase
-                    .from('anotacoes')
-                    .select('*')
-                    .eq('aluno_id', aluno.id)
-                    .order('created_at', { ascending: false })
-                    .limit(10);
-
-                // 4. Get Agenda (Global + Recent)
-                const today = new Date().toISOString().split('T')[0];
-                const { data: agenda } = await supabase
-                    .from('agenda')
-                    .select('*')
-                    .gte('data_evento', today)
-                    .order('data_evento', { ascending: true })
-                    .limit(5);
-
-                setDashboardData({
-                    aluno,
-                    turma: aluno.turma,
-                    faltas: faltas || [],
-                    anotacoes: anotacoes || [],
-                    agenda: agenda || []
-                });
-                toast.success('Acesso concedido (Modo Aluno)!');
-
+            if (error || !data || data.error) {
+                toast.error(error?.message || data?.error || 'Matrícula ou data de nascimento inválida.');
             } else {
-                // PARENT ACCESS: RPC Call (UPDATES ultimo_acesso)
-
-                // Formatar data de YYYY-MM-DD para DD/MM/YYYY expected by RPC
-                const dateParts = nascimento.split('-');
-                const formattedDate = `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
-
-                const { data, error } = await supabase.rpc('portal_pais_get_dashboard', {
-                    p_matricula: matricula,
-                    p_nascimento: formattedDate
-                });
-
-                if (error || !data || data.error) {
-                    toast.error(error?.message || data?.error || 'Matrícula ou data de nascimento inválida.');
-                } else {
-                    toast.success('Acesso concedido!');
-                    setDashboardData(data);
-                }
+                toast.success('Acesso concedido!');
+                setDashboardData(data);
             }
         } catch (error) {
             console.error('Login error:', error);
@@ -158,7 +66,7 @@ export default function PortalPais() {
                             <img src={brasao} alt="Brasão CMTO" className="h-12 w-auto md:h-16" />
                             <div className="flex-1 md:flex-none">
                                 <h1 className="text-lg md:text-2xl font-bold text-navy leading-tight">
-                                    {isStudentPortal ? 'Portal do Aluno' : 'Portal da Família'}
+                                    Portal da Família
                                 </h1>
                                 <p className="text-xs md:text-base text-muted-foreground truncate">
                                     {dashboardData.aluno?.nome}
@@ -261,7 +169,7 @@ export default function PortalPais() {
                 <div className="text-center mb-8">
                     <img src={brasao} alt="Brasão CMTO" className="h-24 w-auto mx-auto mb-4 drop-shadow-2xl" />
                     <h1 className="text-3xl font-serif font-bold text-white">
-                        {isStudentPortal ? 'Portal do Aluno' : 'Portal da Família'}
+                        Portal da Família
                     </h1>
                     <p className="text-blue-200">Acompanhamento Escolar CMTO</p>
                 </div>

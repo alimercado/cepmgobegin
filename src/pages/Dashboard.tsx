@@ -262,7 +262,7 @@ export default function Dashboard() {
             >
               Início
             </motion.h1>
-            <p className="text-muted-foreground mt-1">Bem-vindo ao Sistema do CMTO Diaconízio Bezerra da Silva</p>
+            <p className="text-muted-foreground mt-1">Bem-vindo ao Sistema Militar Disciplinar</p>
           </div>
         </div>
 

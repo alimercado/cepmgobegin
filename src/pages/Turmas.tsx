@@ -146,7 +146,7 @@ export default function Turmas() {
                         <BookOpen className="h-8 w-8 text-accent" />
                         Turmas
                     </h1>
-                    <p className="text-muted-foreground mt-1">Gestão de turmas e enturmação de alunos</p>
+                    <p className="text-muted-foreground mt-1">Gestão de turmas do Colégio ....e enturmação de alunos</p>
                 </div>
 
                 <Dialog open={modalOpen} onOpenChange={setModalOpen}>

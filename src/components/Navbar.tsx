@@ -69,13 +69,13 @@ export function Navbar() {
               transition={{ type: 'spring', stiffness: 300 }}
             />
             <span className="hidden sm:block text-base font-serif font-bold text-[#D4AF37]">
-              CMTO-V
+              CMTO-I
             </span>
             {/* Tooltip */}
             <div className="absolute left-0 top-full mt-2 hidden group-hover:block z-50">
               <div className="bg-card border border-accent shadow-lg rounded-md px-3 py-2 text-xs text-foreground whitespace-nowrap">
-                <p className="font-semibold text-accent">CMTO-V Diaconízio Bezerra da Silva</p>
-                <p className="text-muted-foreground">Paraíso do Tocantins - TO</p>
+                <p className="font-semibold text-accent">CMTO-I  Unidade I</p>
+                <p className="text-muted-foreground">Palmas - TO</p>
               </div>
             </div>
           </Link>

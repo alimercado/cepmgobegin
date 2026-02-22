@@ -98,31 +98,34 @@ export default function TurmaDetalhe() {
             for (const aluno of alunos) {
                 let deltaTotal = 0;
                 let pesoCalculado = 0;
-                switch (anotacaoTipo) {
-                    case "Coletivo":
-                        pesoCalculado = 0.20;
-                        break;
-                    case "Individual":
-                        pesoCalculado = 0.40;
-                        break;
-                    case "Menção Honrosa":
-                        pesoCalculado = 0.60;
-                        break;
-                    case "Grave":
-                        pesoCalculado = -0.50;
-                        break;
-                    case "Gravíssima":
-                        pesoCalculado = -1.00;
-                        break;
-                    case "Leve":
-                    case "Média":
-                        pesoCalculado = 0;
-                        break;
+                let tipoSelecionado = anotacaoTipo;
+
+                if (tipoSelecionado.includes("Coletivo")) {
+                    tipoSelecionado = "Coletivo";
+                    pesoCalculado = 0.20;
+                } else if (tipoSelecionado.includes("Individual")) {
+                    tipoSelecionado = "Individual";
+                    pesoCalculado = 0.40;
+                } else if (tipoSelecionado.includes("Menção Honrosa")) {
+                    tipoSelecionado = "Menção Honrosa";
+                    pesoCalculado = 0.60;
+                } else if (tipoSelecionado.includes("Gravíssima")) {
+                    tipoSelecionado = "Gravíssima";
+                    pesoCalculado = -1.00;
+                } else if (tipoSelecionado.includes("Grave")) {
+                    tipoSelecionado = "Grave";
+                    pesoCalculado = -0.50;
+                } else if (tipoSelecionado.includes("Leve")) {
+                    tipoSelecionado = "Leve";
+                    pesoCalculado = 0;
+                } else if (tipoSelecionado.includes("Média")) {
+                    tipoSelecionado = "Média";
+                    pesoCalculado = 0;
                 }
 
                 const payload: any = {
                     aluno_id: aluno.id,
-                    tipo: anotacaoTipo,
+                    tipo: tipoSelecionado,
                     descricao: anotacaoDesc,
                     peso: pesoCalculado,
                     lancado_por: user?.id,
@@ -206,31 +209,34 @@ export default function TurmaDetalhe() {
 
             for (const aluno of alunos) {
                 let pesoCalculado = 0;
-                switch (elogioTipo) {
-                    case "Coletivo":
-                        pesoCalculado = 0.20;
-                        break;
-                    case "Individual":
-                        pesoCalculado = 0.40;
-                        break;
-                    case "Menção Honrosa":
-                        pesoCalculado = 0.60;
-                        break;
-                    case "Grave":
-                        pesoCalculado = -0.50;
-                        break;
-                    case "Gravíssima":
-                        pesoCalculado = -1.00;
-                        break;
-                    case "Leve":
-                    case "Média":
-                        pesoCalculado = 0;
-                        break;
+                let tipoSelecionado = elogioTipo;
+
+                if (tipoSelecionado.includes("Coletivo")) {
+                    tipoSelecionado = "Coletivo";
+                    pesoCalculado = 0.20;
+                } else if (tipoSelecionado.includes("Individual")) {
+                    tipoSelecionado = "Individual";
+                    pesoCalculado = 0.40;
+                } else if (tipoSelecionado.includes("Menção Honrosa")) {
+                    tipoSelecionado = "Menção Honrosa";
+                    pesoCalculado = 0.60;
+                } else if (tipoSelecionado.includes("Gravíssima")) {
+                    tipoSelecionado = "Gravíssima";
+                    pesoCalculado = -1.00;
+                } else if (tipoSelecionado.includes("Grave")) {
+                    tipoSelecionado = "Grave";
+                    pesoCalculado = -0.50;
+                } else if (tipoSelecionado.includes("Leve")) {
+                    tipoSelecionado = "Leve";
+                    pesoCalculado = 0;
+                } else if (tipoSelecionado.includes("Média")) {
+                    tipoSelecionado = "Média";
+                    pesoCalculado = 0;
                 }
 
                 const payload: any = {
                     aluno_id: aluno.id,
-                    tipo: elogioTipo,
+                    tipo: tipoSelecionado,
                     peso: pesoCalculado,
                     descricao: elogioDesc || 'Elogio coletivo para a turma',
                     lancado_por: user?.id,

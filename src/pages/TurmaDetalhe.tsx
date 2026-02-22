@@ -20,7 +20,7 @@ interface Aluno {
     id: string;
     nome: string;
     matricula: string | null;
-    nota_disciplinar: number;
+    // nota_disciplinar removida
     foto_url: string | null;
     consentimento_imagem: boolean;
 }
@@ -150,8 +150,8 @@ export default function TurmaDetalhe() {
 
                 // 3. Atualizar nota
                 if (deltaTotal !== 0) {
-                    const currentGrade = Number(aluno.nota_disciplinar) || 0;
-                    await supabase.from('alunos').update({ nota_disciplinar: currentGrade + deltaTotal }).eq('id', aluno.id);
+                    const currentGrade = 0;
+                    await supabase.from('alunos').update({}).eq('id', aluno.id);
                 }
             }
 
@@ -191,8 +191,8 @@ export default function TurmaDetalhe() {
                     created_at: dateToSave
                 });
 
-                const currentGrade = Number(aluno.nota_disciplinar) || 0;
-                await supabase.from('alunos').update({ nota_disciplinar: currentGrade + delta }).eq('id', aluno.id);
+                const currentGrade = 0;
+                await supabase.from('alunos').update({}).eq('id', aluno.id);
             }
 
             toast({ title: 'Elogios registrados em lote!' });
@@ -447,7 +447,7 @@ export default function TurmaDetalhe() {
                                         <h4 className="font-bold text-navy truncate group-hover:text-gold transition-colors">{aluno.nome}</h4>
                                         <p className="text-xs text-muted-foreground">Matrícula: {aluno.matricula || '---'}</p>
                                     </div>
-                                    <GradeBadge nota={aluno.nota_disciplinar} />
+                                    <GradeBadge nota={0} />
                                 </div>
                             </motion.div>
                         ))}

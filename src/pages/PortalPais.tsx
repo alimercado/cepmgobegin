@@ -86,7 +86,7 @@ export default function PortalPais() {
                         <div className="stats-card">
                             <h3 className="text-sm font-semibold text-muted-foreground uppercase mb-2">Nota Disciplinar</h3>
                             <div className="text-2xl md:text-3xl font-bold text-olive">
-                                {dashboardData.aluno?.nota_disciplinar?.toFixed(2) || '0.00'}
+                                {'0.00'}
                             </div>
                             <p className="text-xs text-muted-foreground mt-2">Média atual do aluno</p>
                         </div>

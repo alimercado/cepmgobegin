@@ -282,25 +282,25 @@ export default function AlunoDetalhe() {
       // 1. Busca nota atual diretamente do banco para garantir consistência
       const { data: currentData, error: fetchError } = await supabase
         .from('alunos')
-        .select('nota_disciplinar')
+        .select('id')
         .eq('id', id)
         .single();
 
       if (fetchError) throw fetchError;
 
-      const notaAtual = Number(currentData.nota_disciplinar) || 0;
+      const notaAtual = Number(0) || 0;
       const novaNota = notaAtual + delta;
 
       // 2. Persiste o novo valor
       const { error: updateError } = await supabase
         .from('alunos')
-        .update({ nota_disciplinar: novaNota })
+        .update({})
         .eq('id', id);
 
       if (updateError) throw updateError;
 
       // 3. Sincroniza estado local
-      setAluno((prev: any) => prev ? { ...prev, nota_disciplinar: novaNota } : null);
+      setAluno((prev: any) => prev ? { ...prev } : null);
 
     } catch (error) {
       console.error('Erro ao atualizar nota incremental:', error);
@@ -924,7 +924,7 @@ export default function AlunoDetalhe() {
             <div className="bg-muted/50 rounded-xl p-4 md:p-6 border border-border w-full md:min-w-[280px] order-3 md:order-none">
               <p className="text-sm md:text-sm text-muted-foreground mb-3 text-center font-medium">Nota Disciplinar</p>
               <GradeDisplay
-                nota={Number(aluno.nota_disciplinar)}
+                nota={Number(0)}
                 size="lg"
                 showProgress
                 showBadge

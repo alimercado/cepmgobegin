@@ -1,0 +1,57 @@
+Refatore o arquivo App.tsx mantendo TODA a estrutura existente:
+
+- NÃO remover:
+  - QueryClientProvider
+  - BrowserRouter
+  - AuthProvider
+  - TooltipProvider
+  - Toaster
+  - Sonner
+  - Layout
+  - ProtectedRoute
+  - Nenhuma rota existente
+
+Objetivo:
+
+1) Organizar as rotas privadas em dois níveis:
+
+NÍVEL 1 (usuário autenticado):
+- dashboard
+- alunos
+- alunos/:id
+- aniversariantes
+- agenda
+- turmas
+- turmas/:id
+- manual
+- relatorios
+- settings
+
+NÍVEL 2 (apenas admin usando requireAdmin):
+- /administracao (usar componente Monitores)
+- /seguranca (usar componente SecurityAudit)
+
+Regras obrigatórias:
+
+- NÃO quebrar JSX
+- NÃO remover importações
+- NÃO remover export default App
+- NÃO alterar providers
+- NÃO alterar Layout
+- NÃO alterar ProtectedRoute
+- NÃO alterar rotas públicas
+- NÃO remover NotFound
+
+Estrutura desejada:
+
+<Route element={<ProtectedRoute><Layout><Outlet /></Layout></ProtectedRoute>}>
+
+  <!-- rotas autenticadas normais -->
+
+  <Route element={<ProtectedRoute requireAdmin />}>
+     <!-- rotas admin -->
+  </Route>
+
+</Route>
+
+Retornar o arquivo App.tsx completo, organizado, válido e compilável.

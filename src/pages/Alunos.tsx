@@ -38,7 +38,7 @@ interface Aluno {
   ano_entrada: number;
   turma_id: string | null;
   turno: 'matutino' | 'vespertino';
-  nota_disciplinar: number;
+  // nota_disciplinar removida
   arquivado: boolean;
   foto_url: string | null;
   consentimento_lgpd: boolean;
@@ -96,8 +96,30 @@ export default function Alunos() {
 
   const fetchAlunos = async () => {
     const [ativos, arquivados] = await Promise.all([
-      supabase.from('alunos').select('*, turma:turmas(nome)').eq('arquivado', false).order('nome'),
-      supabase.from('alunos').select('*, turma:turmas(nome)').eq('arquivado', true).order('nome')
+      supabase.from('alunos').select(`
+        *,
+        nota_disciplinar (
+          valor
+        ),
+        turmas (
+          turno_id,
+          turnos (
+            nome
+          )
+        )
+      `).eq('arquivado', false).order('nome'),
+      supabase.from('alunos').select(`
+        *,
+        nota_disciplinar (
+          valor
+        ),
+        turmas (
+          turno_id,
+          turnos (
+            nome
+          )
+        )
+      `).eq('arquivado', true).order('nome')
     ]);
 
     if (ativos.data) setAlunos(ativos.data as Aluno[]);
@@ -233,6 +255,14 @@ export default function Alunos() {
         day, month, year
       });
 
+      const { data: { user } } = await supabase.auth.getUser();
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("unidade_id")
+        .eq("id", user?.id)
+        .single();
+
       const { data: newAluno, error } = await supabase
         .from('alunos')
         .insert({
@@ -241,9 +271,9 @@ export default function Alunos() {
           data_nascimento: formattedDate,
           ano_entrada: parseInt(formAnoEntrada),
           turma_id: formTurmaId || null,
-          turno: formTurno,
-          nota_disciplinar: notaNum,
+          // nota_disciplinar removida,
           foto_url: fotoUrl,
+          unidade_id: profile?.unidade_id,
           consentimento_lgpd: formConsentimentoLgpd,
           consentimento_imagem: formConsentimentoImagem,
         })
@@ -261,6 +291,7 @@ export default function Alunos() {
           throw error;
         }
       } else if (newAluno) {
+
         // Automatically create parent portal access
         const { error: parentError } = await supabase
           .from('pais_alunos')
@@ -660,12 +691,12 @@ export default function Alunos() {
                         {aluno.nome}
                       </h3>
                       <p className="text-xs text-muted-foreground truncate">
-                        {aluno.turma?.nome || 'Sem turma'} • {aluno.turno}
+                        {aluno.turma?.nome || 'Sem turma'} • {aluno.turmas?.turnos?.nome ?? "-"}
                       </p>
                     </div>
 
                     <div className="shrink-0">
-                      <GradeBadge nota={aluno.nota_disciplinar} />
+                      <GradeBadge nota={aluno.nota_disciplinar?.[0]?.valor ?? 0} />
                     </div>
                   </div>
                 </div>
@@ -698,12 +729,12 @@ export default function Alunos() {
                       )}
                       <h3 className="font-semibold">{aluno.nome}</h3>
                       <p className="text-sm text-muted-foreground mt-1">
-                        {aluno.turma?.nome || 'Sem turma'} • {aluno.turno}
+                        {aluno.turma?.nome || 'Sem turma'} • {aluno.turmas?.turnos?.nome ?? "-"}
                       </p>
                     </div>
                     <div className="text-right">
                       <div className="text-xl font-bold text-muted-foreground">
-                        {Number(aluno.nota_disciplinar).toFixed(2)}
+                        {Number(aluno.nota_disciplinar?.[0]?.valor ?? 0).toFixed(2)}
                       </div>
                     </div>
                   </div>

@@ -56,10 +56,23 @@ export default function TurmaDetalhe() {
     const [faltaMotivo, setFaltaMotivo] = useState('');
     const [faltaDetalhes, setFaltaDetalhes] = useState('');
     const [novaTurmaId, setNovaTurmaId] = useState('');
+    const [tiposAnotacaoDb, setTiposAnotacaoDb] = useState<any[]>([]);
 
     useEffect(() => {
         fetchData();
+        carregarTipos();
     }, [id]);
+
+    async function carregarTipos() {
+        const { data, error } = await (supabase as any)
+            .from("tipos_anotacao")
+            .select("*")
+            .order("categoria", { ascending: true });
+
+        if (!error && data) {
+            setTiposAnotacaoDb(data);
+        }
+    }
 
     const fetchData = async () => {
         if (!id) return;
@@ -97,37 +110,10 @@ export default function TurmaDetalhe() {
 
             for (const aluno of alunos) {
                 let deltaTotal = 0;
-                let pesoCalculado = 0;
-                let tipoSelecionado = anotacaoTipo;
-
-                if (tipoSelecionado.includes("Coletivo")) {
-                    tipoSelecionado = "Coletivo";
-                    pesoCalculado = 0.20;
-                } else if (tipoSelecionado.includes("Individual")) {
-                    tipoSelecionado = "Individual";
-                    pesoCalculado = 0.40;
-                } else if (tipoSelecionado.includes("Menção Honrosa")) {
-                    tipoSelecionado = "Menção Honrosa";
-                    pesoCalculado = 0.60;
-                } else if (tipoSelecionado.includes("Gravíssima")) {
-                    tipoSelecionado = "Gravíssima";
-                    pesoCalculado = -1.00;
-                } else if (tipoSelecionado.includes("Grave")) {
-                    tipoSelecionado = "Grave";
-                    pesoCalculado = -0.50;
-                } else if (tipoSelecionado.includes("Leve")) {
-                    tipoSelecionado = "Leve";
-                    pesoCalculado = 0;
-                } else if (tipoSelecionado.includes("Média")) {
-                    tipoSelecionado = "Média";
-                    pesoCalculado = 0;
-                }
-
                 const payload: any = {
                     aluno_id: aluno.id,
-                    tipo: tipoSelecionado,
+                    tipo_id: anotacaoTipo,
                     descricao: anotacaoDesc,
-                    peso: pesoCalculado,
                     lancado_por: user?.id,
                     ano_letivo: anoLetivo,
                     created_at: dateToSave
@@ -208,36 +194,9 @@ export default function TurmaDetalhe() {
             const dateToSave = elogioData ? elogioData.toISOString() : new Date().toISOString();
 
             for (const aluno of alunos) {
-                let pesoCalculado = 0;
-                let tipoSelecionado = elogioTipo;
-
-                if (tipoSelecionado.includes("Coletivo")) {
-                    tipoSelecionado = "Coletivo";
-                    pesoCalculado = 0.20;
-                } else if (tipoSelecionado.includes("Individual")) {
-                    tipoSelecionado = "Individual";
-                    pesoCalculado = 0.40;
-                } else if (tipoSelecionado.includes("Menção Honrosa")) {
-                    tipoSelecionado = "Menção Honrosa";
-                    pesoCalculado = 0.60;
-                } else if (tipoSelecionado.includes("Gravíssima")) {
-                    tipoSelecionado = "Gravíssima";
-                    pesoCalculado = -1.00;
-                } else if (tipoSelecionado.includes("Grave")) {
-                    tipoSelecionado = "Grave";
-                    pesoCalculado = -0.50;
-                } else if (tipoSelecionado.includes("Leve")) {
-                    tipoSelecionado = "Leve";
-                    pesoCalculado = 0;
-                } else if (tipoSelecionado.includes("Média")) {
-                    tipoSelecionado = "Média";
-                    pesoCalculado = 0;
-                }
-
                 const payload: any = {
                     aluno_id: aluno.id,
-                    tipo: tipoSelecionado,
-                    peso: pesoCalculado,
+                    tipo_id: elogioTipo,
                     descricao: elogioDesc || 'Elogio coletivo para a turma',
                     lancado_por: user?.id,
                     ano_letivo: anoLetivo,
@@ -398,10 +357,11 @@ export default function TurmaDetalhe() {
                                 <Select value={anotacaoTipo} onValueChange={setAnotacaoTipo}>
                                     <SelectTrigger className="h-9 w-1/2"><SelectValue placeholder="Tipo da anotação" /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="Leve">Leve (acumula)</SelectItem>
-                                        <SelectItem value="Média">Média (acumula)</SelectItem>
-                                        <SelectItem value="Grave">Grave (-0.50)</SelectItem>
-                                        <SelectItem value="Gravíssima">Gravíssima (-1.00)</SelectItem>
+                                        {tiposAnotacaoDb.map((tipo) => (
+                                            <SelectItem key={tipo.id} value={tipo.id}>
+                                                {tipo.categoria} - {tipo.nome}
+                                            </SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select>
                                 <DateInput value={anotacaoData} onChange={setAnotacaoData} placeholder="Data" className="w-1/2" />
@@ -423,9 +383,11 @@ export default function TurmaDetalhe() {
                                 <Select value={elogioTipo} onValueChange={setElogioTipo}>
                                     <SelectTrigger className="h-9 w-1/2"><SelectValue placeholder="Tipo do elogio" /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="Coletivo">🎉 Coletivo (+0.20)</SelectItem>
-                                        <SelectItem value="Individual">⭐ Individual (+0.40)</SelectItem>
-                                        <SelectItem value="Menção Honrosa">🏆 Menção Honrosa (+0.60)</SelectItem>
+                                        {tiposAnotacaoDb.map((tipo) => (
+                                            <SelectItem key={tipo.id} value={tipo.id}>
+                                                {tipo.categoria} - {tipo.nome}
+                                            </SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select>
                                 <DateInput value={elogioData} onChange={setElogioData} placeholder="Data" className="w-1/2" />

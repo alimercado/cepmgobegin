@@ -289,61 +289,36 @@ export default function AlunoDetalhe() {
 
 
 
-  const calcularNota = async (alunoId: string) => {
-    const { data, error } = await supabase
+  async function atualizarNotaAluno(alunoId: string) {
+    const { data } = await (supabase as any)
       .from("anotacoes")
-      .select(`
-        id,
-        tipo_id,
-        tipos_anotacao (
-          categoria,
-          nome,
-          peso_base,
-          acumula
-        )
-      `)
+      .select("tipo, peso")
       .eq("aluno_id", alunoId);
-
-    if (error) return 8;
 
     let nota = 8;
     let leves = 0;
     let medias = 0;
 
-    (data || []).forEach((item: any) => {
-      const tipo = item.tipos_anotacao;
-      if (!tipo) return;
-
-      if (tipo.nome === "Leve") leves++;
-      else if (tipo.nome === "Média") medias++;
-      else nota += Number(tipo.peso_base || 0);
+    (data || []).forEach(item => {
+      if (item.tipo === "Leve") leves++;
+      else if (item.tipo === "Média") medias++;
+      else nota += Number(item.peso || 0);
     });
 
-    // regra de acumulação
     nota += Math.floor(leves / 3) * (-0.20);
     nota += Math.floor(medias / 3) * (-0.30);
 
     if (nota > 10) nota = 10;
     if (nota < 0) nota = 0;
 
-    return Number(nota.toFixed(2));
-  };
+    nota = Number(nota.toFixed(2));
+    setNotaAtual(nota);
 
-  const atualizarNotaAluno = async () => {
-    if (!id) return;
-    try {
-      const novaNota = await calcularNota(id as string);
-      setNotaAtual(novaNota);
-      await supabase.from('alunos').update({ nota_disciplinar: novaNota } as any).eq('id', id);
-    } catch (e) {
-      console.error(e);
-      toast({
-        title: 'Erro no cálculo da nota',
-        description: 'Não foi possível atualizar o valor final. O registro foi salvo, mas a nota pode estar dessincronizada.',
-        variant: 'destructive'
-      });
-    }
-  };
+    await supabase
+      .from("alunos")
+      .update({ nota_disciplinar: nota } as any)
+      .eq("id", alunoId);
+  }
 
   const getCurrentAnoLetivo = (): number => {
     return aluno?.turma?.ano_letivo || new Date().getFullYear();
@@ -417,7 +392,7 @@ export default function AlunoDetalhe() {
     }
 
     // 3. Atualizar nota
-    await atualizarNotaAluno();
+    await atualizarNotaAluno(id as string);
 
     fetchAllHistorico();
     setAnotacaoTipo('');
@@ -446,7 +421,7 @@ export default function AlunoDetalhe() {
     };
     await supabase.from('elogios').insert(payload);
 
-    await atualizarNotaAluno();
+    await atualizarNotaAluno(id as string);
     fetchAllHistorico();
     setElogioTipo('');
     setElogioDesc('');
@@ -501,7 +476,7 @@ export default function AlunoDetalhe() {
     if (error) {
       toast({ title: 'Erro ao remover registro', variant: 'destructive' });
     } else {
-      await atualizarNotaAluno();
+      await atualizarNotaAluno(id as string);
       fetchAllHistorico();
       toast({ title: 'Registro removido com sucesso!' });
     }

@@ -74,34 +74,20 @@ export default function TurmaDetalhe() {
         }
     }
 
-    const calcularNota = async (alunoId: string) => {
-        const { data, error } = await supabase
+    async function atualizarNotaAluno(alunoId: string) {
+        const { data } = await (supabase as any)
             .from("anotacoes")
-            .select(`
-                id,
-                tipo_id,
-                tipos_anotacao (
-                    categoria,
-                    nome,
-                    peso_base,
-                    acumula
-                )
-            `)
+            .select("tipo, peso")
             .eq("aluno_id", alunoId);
-
-        if (error) return 8;
 
         let nota = 8;
         let leves = 0;
         let medias = 0;
 
         (data || []).forEach((item: any) => {
-            const tipo = item.tipos_anotacao;
-            if (!tipo) return;
-
-            if (tipo.nome === "Leve") leves++;
-            else if (tipo.nome === "Média") medias++;
-            else nota += Number(tipo.peso_base || 0);
+            if (item.tipo === "Leve") leves++;
+            else if (item.tipo === "Média") medias++;
+            else nota += Number(item.peso || 0);
         });
 
         nota += Math.floor(leves / 3) * (-0.20);
@@ -110,8 +96,13 @@ export default function TurmaDetalhe() {
         if (nota > 10) nota = 10;
         if (nota < 0) nota = 0;
 
-        return Number(nota.toFixed(2));
-    };
+        nota = Number(nota.toFixed(2));
+
+        await supabase
+            .from("alunos")
+            .update({ nota_disciplinar: nota } as any)
+            .eq("id", alunoId);
+    }
 
     const fetchData = async () => {
         if (!id) return;
@@ -200,8 +191,7 @@ export default function TurmaDetalhe() {
                 }
 
                 // 3. Atualizar nota
-                const novaNota = await calcularNota(aluno.id);
-                await supabase.from('alunos').update({ nota_disciplinar: novaNota } as any).eq('id', aluno.id);
+                await atualizarNotaAluno(aluno.id);
             }
 
             toast({ title: 'Anotações registradas em lote!' });
@@ -241,8 +231,7 @@ export default function TurmaDetalhe() {
                 };
                 await supabase.from('anotacoes').insert(payload);
 
-                const novaNota = await calcularNota(aluno.id);
-                await supabase.from('alunos').update({ nota_disciplinar: novaNota } as any).eq('id', aluno.id);
+                await atualizarNotaAluno(aluno.id);
             }
 
             toast({ title: 'Elogios registrados em lote!' });

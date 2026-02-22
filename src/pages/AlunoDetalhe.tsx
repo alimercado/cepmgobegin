@@ -59,6 +59,7 @@ export default function AlunoDetalhe() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [aluno, setAluno] = useState<any>(null);
+  const [notaAtual, setNotaAtual] = useState<number>(8);
   const [turmas, setTurmas] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -160,7 +161,12 @@ export default function AlunoDetalhe() {
 
   const fetchAluno = async () => {
     const { data } = await supabase.from('alunos').select('*, turma:turmas(nome, ano_letivo)').eq('id', id).single();
-    if (data) setAluno(data);
+    if (data) {
+      setAluno(data);
+      if ((data as any).nota_disciplinar !== undefined) {
+        setNotaAtual((data as any).nota_disciplinar);
+      }
+    }
     setLoading(false);
   };
 
@@ -283,61 +289,60 @@ export default function AlunoDetalhe() {
 
 
 
-  /**
-   * Atualiza a nota do aluno no banco de dados de forma incremental.
-   * Respeita o valor ATUAL salvo no banco.
-   * 
-   * @param delta Valor a ser somado ou subtraído da nota atual
-   */
-  const atualizarNotaIncremental = async (delta: number) => {
-    if (delta === 0) return;
+  const calcularNota = async (alunoId: string) => {
+    const { data, error } = await supabase
+      .from("anotacoes")
+      .select(`
+        id,
+        tipo_id,
+        tipos_anotacao (
+          categoria,
+          nome,
+          peso_base,
+          acumula
+        )
+      `)
+      .eq("aluno_id", alunoId);
 
+    if (error) return 8;
+
+    let nota = 8;
+    let leves = 0;
+    let medias = 0;
+
+    (data || []).forEach((item: any) => {
+      const tipo = item.tipos_anotacao;
+      if (!tipo) return;
+
+      if (tipo.nome === "Leve") leves++;
+      else if (tipo.nome === "Média") medias++;
+      else nota += Number(tipo.peso_base || 0);
+    });
+
+    // regra de acumulação
+    nota += Math.floor(leves / 3) * (-0.20);
+    nota += Math.floor(medias / 3) * (-0.30);
+
+    if (nota > 10) nota = 10;
+    if (nota < 0) nota = 0;
+
+    return Number(nota.toFixed(2));
+  };
+
+  const atualizarNotaAluno = async () => {
+    if (!id) return;
     try {
-      // 1. Busca nota atual diretamente do banco para garantir consistência
-      const { data: currentData, error: fetchError } = await supabase
-        .from('alunos')
-        .select('id')
-        .eq('id', id)
-        .single();
-
-      if (fetchError) throw fetchError;
-
-      const notaAtual = Number(0) || 0;
-      const novaNota = notaAtual + delta;
-
-      // 2. Persiste o novo valor
-      const { error: updateError } = await supabase
-        .from('alunos')
-        .update({})
-        .eq('id', id);
-
-      if (updateError) throw updateError;
-
-      // 3. Sincroniza estado local
-      setAluno((prev: any) => prev ? { ...prev } : null);
-
-    } catch (error) {
-      console.error('Erro ao atualizar nota incremental:', error);
+      const novaNota = await calcularNota(id as string);
+      setNotaAtual(novaNota);
+      await supabase.from('alunos').update({ nota_disciplinar: novaNota } as any).eq('id', id);
+    } catch (e) {
+      console.error(e);
       toast({
         title: 'Erro no cálculo da nota',
         description: 'Não foi possível atualizar o valor final. O registro foi salvo, mas a nota pode estar dessincronizada.',
         variant: 'destructive'
       });
     }
-  };
-
-  /**
-   * Recálculo total de segurança (PODE ser usado se necessário, 
-   * mas priorizamos o incremental).
-   * ATENÇÃO: Se usarmos esta função, precisamos do valor inicial do aluno.
-   * Como não temos campo de valor inicial separado, esta função assume o valor
-   * que estava no momento da criação.
-   */
-  const recalcularNotaTotal = async () => {
-    // Nota: Esta função só é 100% segura se tivermos um campo 'nota_inicial'.
-    // Com a regra de "partir do valor salvo", o ideal é o incremental.
-    // Manteremos apenas para debug se necessário, mas as ações usarão incremental.
-    fetchAluno();
   };
 
   const getCurrentAnoLetivo = (): number => {
@@ -352,7 +357,6 @@ export default function AlunoDetalhe() {
     setSaving(true);
 
     const anoLetivo = getCurrentAnoLetivo();
-    let deltaTotal = 0;
 
     const dateToSave = anotacaoData ? anotacaoData.toISOString() : new Date().toISOString();
 
@@ -410,13 +414,10 @@ export default function AlunoDetalhe() {
         motivo: term.motivo,
         created_at: dateToSave // Mantém coerência temporal se possível
       });
-      deltaTotal -= Number(term.valor_desconto);
     }
 
     // 3. Atualizar nota
-    if (deltaTotal !== 0) {
-      await atualizarNotaIncremental(deltaTotal);
-    }
+    await atualizarNotaAluno();
 
     fetchAllHistorico();
     setAnotacaoTipo('');
@@ -431,7 +432,6 @@ export default function AlunoDetalhe() {
     setSaving(true);
 
     const anoLetivo = getCurrentAnoLetivo();
-    const delta = ELOGIO_VALORES[elogioTipo] || 0;
 
     // Custom date override
     const dateToSave = elogioData ? elogioData.toISOString() : new Date().toISOString();
@@ -444,9 +444,9 @@ export default function AlunoDetalhe() {
       ano_letivo: anoLetivo,
       created_at: dateToSave
     };
-    await supabase.from('anotacoes').insert(payload);
+    await supabase.from('elogios').insert(payload);
 
-    await atualizarNotaIncremental(delta);
+    await atualizarNotaAluno();
     fetchAllHistorico();
     setElogioTipo('');
     setElogioDesc('');
@@ -483,15 +483,6 @@ export default function AlunoDetalhe() {
 
   const handleDeleteHistorico = async (item: HistoricoItem) => {
     let error = null;
-    let deltaReverso = 0;
-
-    // Calcular o delta inverso para anular a operação
-    if (item.category === 'elogio') {
-      deltaReverso = -(ELOGIO_VALORES[item.tipo] || 0);
-    } else if (item.category === 'termo') {
-      // O 'peso' no frontend é exibido como "-0.50", então transformamos de volta
-      deltaReverso = Math.abs(Number(item.peso));
-    }
 
     if (item.category === 'anotacao') {
       const result = await supabase.from('anotacoes').delete().eq('id', item.id);
@@ -510,9 +501,7 @@ export default function AlunoDetalhe() {
     if (error) {
       toast({ title: 'Erro ao remover registro', variant: 'destructive' });
     } else {
-      if (deltaReverso !== 0) {
-        await atualizarNotaIncremental(deltaReverso);
-      }
+      await atualizarNotaAluno();
       fetchAllHistorico();
       toast({ title: 'Registro removido com sucesso!' });
     }
@@ -940,7 +929,7 @@ export default function AlunoDetalhe() {
             <div className="bg-muted/50 rounded-xl p-4 md:p-6 border border-border w-full md:min-w-[280px] order-3 md:order-none">
               <p className="text-sm md:text-sm text-muted-foreground mb-3 text-center font-medium">Nota Disciplinar</p>
               <GradeDisplay
-                nota={Number(0)}
+                nota={notaAtual}
                 size="lg"
                 showProgress
                 showBadge

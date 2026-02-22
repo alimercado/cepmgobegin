@@ -97,16 +97,39 @@ export default function TurmaDetalhe() {
 
             for (const aluno of alunos) {
                 let deltaTotal = 0;
+                let pesoCalculado = 0;
+                switch (anotacaoTipo) {
+                    case "Coletivo":
+                        pesoCalculado = 0.20;
+                        break;
+                    case "Individual":
+                        pesoCalculado = 0.40;
+                        break;
+                    case "Menção Honrosa":
+                        pesoCalculado = 0.60;
+                        break;
+                    case "Grave":
+                        pesoCalculado = -0.50;
+                        break;
+                    case "Gravíssima":
+                        pesoCalculado = -1.00;
+                        break;
+                    case "Leve":
+                    case "Média":
+                        pesoCalculado = 0;
+                        break;
+                }
 
-                // 1. Inserir anotação
-                await supabase.from('anotacoes').insert({
+                const payload: any = {
                     aluno_id: aluno.id,
-                    tipo: anotacaoTipo as any,
+                    tipo: anotacaoTipo,
                     descricao: anotacaoDesc,
+                    peso: pesoCalculado,
                     lancado_por: user?.id,
                     ano_letivo: anoLetivo,
                     created_at: dateToSave
-                });
+                };
+                await supabase.from('anotacoes').insert(payload);
 
                 // 2. Acúmulos (Busca individual para lógica exata)
                 const { data: anotacoes } = await supabase.from('anotacoes').select('tipo, created_at').eq('aluno_id', aluno.id);
@@ -182,14 +205,39 @@ export default function TurmaDetalhe() {
             const dateToSave = elogioData ? elogioData.toISOString() : new Date().toISOString();
 
             for (const aluno of alunos) {
-                await supabase.from('elogios').insert({
+                let pesoCalculado = 0;
+                switch (elogioTipo) {
+                    case "Coletivo":
+                        pesoCalculado = 0.20;
+                        break;
+                    case "Individual":
+                        pesoCalculado = 0.40;
+                        break;
+                    case "Menção Honrosa":
+                        pesoCalculado = 0.60;
+                        break;
+                    case "Grave":
+                        pesoCalculado = -0.50;
+                        break;
+                    case "Gravíssima":
+                        pesoCalculado = -1.00;
+                        break;
+                    case "Leve":
+                    case "Média":
+                        pesoCalculado = 0;
+                        break;
+                }
+
+                const payload: any = {
                     aluno_id: aluno.id,
-                    tipo: elogioTipo as any,
+                    tipo: elogioTipo,
+                    peso: pesoCalculado,
                     descricao: elogioDesc || 'Elogio coletivo para a turma',
                     lancado_por: user?.id,
                     ano_letivo: anoLetivo,
                     created_at: dateToSave
-                });
+                };
+                await supabase.from('anotacoes').insert(payload);
 
                 const currentGrade = 0;
                 await supabase.from('alunos').update({}).eq('id', aluno.id);
@@ -344,10 +392,10 @@ export default function TurmaDetalhe() {
                                 <Select value={anotacaoTipo} onValueChange={setAnotacaoTipo}>
                                     <SelectTrigger className="h-9 w-1/2"><SelectValue placeholder="Tipo da anotação" /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="leve">Leve (acumula)</SelectItem>
-                                        <SelectItem value="media">Média (acumula)</SelectItem>
-                                        <SelectItem value="grave">Grave (-0.50)</SelectItem>
-                                        <SelectItem value="gravissima">Gravíssima (-1.00)</SelectItem>
+                                        <SelectItem value="Leve">Leve (acumula)</SelectItem>
+                                        <SelectItem value="Média">Média (acumula)</SelectItem>
+                                        <SelectItem value="Grave">Grave (-0.50)</SelectItem>
+                                        <SelectItem value="Gravíssima">Gravíssima (-1.00)</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <DateInput value={anotacaoData} onChange={setAnotacaoData} placeholder="Data" className="w-1/2" />
@@ -369,9 +417,9 @@ export default function TurmaDetalhe() {
                                 <Select value={elogioTipo} onValueChange={setElogioTipo}>
                                     <SelectTrigger className="h-9 w-1/2"><SelectValue placeholder="Tipo do elogio" /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="coletivo">🎉 Coletivo (+0.20)</SelectItem>
-                                        <SelectItem value="individual">⭐ Individual (+0.40)</SelectItem>
-                                        <SelectItem value="mencao_honrosa">🏆 Menção Honrosa (+0.60)</SelectItem>
+                                        <SelectItem value="Coletivo">🎉 Coletivo (+0.20)</SelectItem>
+                                        <SelectItem value="Individual">⭐ Individual (+0.40)</SelectItem>
+                                        <SelectItem value="Menção Honrosa">🏆 Menção Honrosa (+0.60)</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <DateInput value={elogioData} onChange={setElogioData} placeholder="Data" className="w-1/2" />

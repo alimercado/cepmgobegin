@@ -340,17 +340,39 @@ export default function AlunoDetalhe() {
     const anoLetivo = getCurrentAnoLetivo();
     let deltaTotal = 0;
 
-    // 1. Inserir anotação com data customizada (backdating via created_at)
-    // Se o usuário selecionou uma data, usamos ela. Se não, usamos agora.
-    const dateToSave = anotacaoData ? anotacaoData.toISOString() : new Date().toISOString();
-    await supabase.from('anotacoes').insert({
+    let pesoCalculado = 0;
+    switch (anotacaoTipo) {
+      case "Coletivo":
+        pesoCalculado = 0.20;
+        break;
+      case "Individual":
+        pesoCalculado = 0.40;
+        break;
+      case "Menção Honrosa":
+        pesoCalculado = 0.60;
+        break;
+      case "Grave":
+        pesoCalculado = -0.50;
+        break;
+      case "Gravíssima":
+        pesoCalculado = -1.00;
+        break;
+      case "Leve":
+      case "Média":
+        pesoCalculado = 0;
+        break;
+    }
+
+    const payload: any = {
       aluno_id: id as string,
-      tipo: anotacaoTipo as 'leve' | 'media' | 'grave' | 'gravissima',
+      tipo: anotacaoTipo,
+      peso: pesoCalculado,
       descricao: anotacaoDesc,
       lancado_por: user?.id,
       ano_letivo: anoLetivo,
       created_at: dateToSave
-    });
+    };
+    await supabase.from('anotacoes').insert(payload);
 
     // 2. Verificar acúmulos e aplicar termos
     const { data: lastTermoData } = await supabase
@@ -421,14 +443,40 @@ export default function AlunoDetalhe() {
 
     // Custom date override
     const dateToSave = elogioData ? elogioData.toISOString() : new Date().toISOString();
-    await supabase.from('elogios').insert({
+
+    let pesoCalculado = 0;
+    switch (elogioTipo) {
+      case "Coletivo":
+        pesoCalculado = 0.20;
+        break;
+      case "Individual":
+        pesoCalculado = 0.40;
+        break;
+      case "Menção Honrosa":
+        pesoCalculado = 0.60;
+        break;
+      case "Grave":
+        pesoCalculado = -0.50;
+        break;
+      case "Gravíssima":
+        pesoCalculado = -1.00;
+        break;
+      case "Leve":
+      case "Média":
+        pesoCalculado = 0;
+        break;
+    }
+
+    const payload: any = {
       aluno_id: id as string,
-      tipo: elogioTipo as 'coletivo' | 'individual' | 'mencao_honrosa',
+      tipo: elogioTipo,
+      peso: pesoCalculado,
       descricao: elogioDesc,
       lancado_por: user?.id,
       ano_letivo: anoLetivo,
       created_at: dateToSave
-    });
+    };
+    await supabase.from('anotacoes').insert(payload);
 
     await atualizarNotaIncremental(delta);
     fetchAllHistorico();
@@ -985,10 +1033,10 @@ export default function AlunoDetalhe() {
                 <Select value={anotacaoTipo} onValueChange={setAnotacaoTipo}>
                   <SelectTrigger className="w-1/2"><SelectValue placeholder="Tipo da anotação" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="leve">Leve (acumula)</SelectItem>
-                    <SelectItem value="media">Média (acumula)</SelectItem>
-                    <SelectItem value="grave">Grave (-0.50)</SelectItem>
-                    <SelectItem value="gravissima">Gravíssima (-1.00)</SelectItem>
+                    <SelectItem value="Leve">Leve (acumula)</SelectItem>
+                    <SelectItem value="Média">Média (acumula)</SelectItem>
+                    <SelectItem value="Grave">Grave (-0.50)</SelectItem>
+                    <SelectItem value="Gravíssima">Gravíssima (-1.00)</SelectItem>
                   </SelectContent>
                 </Select>
                 <DateInput value={anotacaoData} onChange={setAnotacaoData} placeholder="Data da Ocorrência" className="w-1/2" />
@@ -1005,9 +1053,9 @@ export default function AlunoDetalhe() {
                 <Select value={elogioTipo} onValueChange={setElogioTipo}>
                   <SelectTrigger className="w-1/2"><SelectValue placeholder="Tipo do elogio" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="coletivo">Coletivo (+0.20)</SelectItem>
-                    <SelectItem value="individual">Individual (+0.40)</SelectItem>
-                    <SelectItem value="mencao_honrosa">Menção Honrosa (+0.60)</SelectItem>
+                    <SelectItem value="Coletivo">Coletivo (+0.20)</SelectItem>
+                    <SelectItem value="Individual">Individual (+0.40)</SelectItem>
+                    <SelectItem value="Menção Honrosa">Menção Honrosa (+0.60)</SelectItem>
                   </SelectContent>
                 </Select>
                 <DateInput value={elogioData} onChange={setElogioData} placeholder="Data da Ocorrência" className="w-1/2" />

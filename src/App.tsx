@@ -64,8 +64,10 @@ function App() {
                 <Route path="/settings" element={<Settings />} />
 
                 {/* Admin Only */}
-                <Route path="/monitores" element={<Monitores />} />
-                <Route path="/security-audit" element={<ProtectedRoute requireAdmin><SecurityAudit /></ProtectedRoute>} />
+                <Route element={<ProtectedRoute requireAdmin><Outlet /></ProtectedRoute>}>
+                  <Route path="/administracao" element={<Monitores />} />
+                  <Route path="/seguranca" element={<SecurityAudit />} />
+                </Route>
               </Route>
 
               <Route path="*" element={<NotFound />} />

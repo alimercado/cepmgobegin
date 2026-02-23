@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -21,23 +21,6 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import brasao from '@/assets/brasao-cmto.png';
 
-const navItems = [
-  { path: '/dashboard', label: 'Início', icon: LayoutDashboard },
-  { path: '/alunos', label: 'Alunos', icon: Users },
-  { path: '/turmas', label: 'Turmas', icon: BookOpen },
-  { path: '/relatorios', label: 'Relatórios', icon: FileText },
-  { path: '/manual', label: 'Manual do Aluno', icon: FileSearch },
-  { path: '/agenda', label: 'Agenda', icon: Calendar },
-  { path: '/aniversariantes', label: 'Aniversariantes', icon: Cake },
-  { path: '/settings', label: 'Configurações', icon: Settings },
-];
-
-// Items only visible to admins
-const adminOnlyItems = [
-  { path: '/monitores?tab=monitores', label: 'Administração', icon: Shield },
-  { path: '/security-audit', label: 'Segurança', icon: ShieldCheck },
-];
-
 export function Navbar() {
   const { isAdmin, isMonitor, signOut } = useAuth();
   const location = useLocation();
@@ -49,11 +32,20 @@ export function Navbar() {
     navigate('/login');
   };
 
-  // Admins see all items including "Monitores"
-  // Monitors just see nav items
-  const allItems = isAdmin
-    ? [...navItems, ...adminOnlyItems]
-    : navItems;
+  const navItems = [
+    { path: '/dashboard', label: 'Início', icon: LayoutDashboard, always: true },
+    { path: '/alunos', label: 'Alunos', icon: Users, always: true },
+    { path: '/turmas', label: 'Turmas', icon: BookOpen, always: true },
+    { path: '/relatorios', label: 'Relatórios', icon: FileText, always: true },
+    { path: '/manual', label: 'Manual do Aluno', icon: FileSearch, always: true },
+    { path: '/agenda', label: 'Agenda', icon: Calendar, always: true },
+    { path: '/aniversariantes', label: 'Aniversariantes', icon: Cake, always: true },
+    { path: '/settings', label: 'Configurações', icon: Settings, always: true },
+    { path: '/administracao', label: 'Administração', icon: Shield, showIf: isAdmin },
+    { path: '/seguranca', label: 'Segurança', icon: ShieldCheck, showIf: isAdmin },
+  ];
+
+  const allItems = navItems.filter(item => item.always || item.showIf);
 
   return (
     <nav className="navbar-military">

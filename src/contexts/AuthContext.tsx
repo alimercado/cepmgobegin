@@ -132,41 +132,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const email = identifier.includes('@') ? identifier : `${identifier.trim().toLowerCase()}@cmto.interno`;
 
       // Tentar login real no Supabase
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
       if (error) {
-        // BYPASS DE DESENVOLVIMENTO: Se as credenciais de teste forem usadas e o Supabase falhar
-        if (email === 'qualquer-um@cmto.interno' && password === '123456') {
-          console.warn('Usando bypass de desenvolvimento para conta de teste.');
-          const fakeUser = {
-            id: '00000000-0000-0000-0000-000000000000',
-            email: email,
-            app_metadata: {},
-            user_metadata: { nome: 'Desenvolvedor Teste' },
-            aud: 'authenticated',
-            created_at: new Date().toISOString(),
-          } as User;
-
-          setUser(fakeUser);
-          setSession({
-            access_token: 'fake-token',
-            token_type: 'bearer',
-            expires_in: 3600,
-            refresh_token: 'fake-refresh',
-            user: fakeUser,
-          } as Session);
-
-          setIsAdmin(true);
-          setIsMonitor(true);
-          setLoading(false);
-          return { error: null };
-        }
-
         setLoading(false);
         return { error };
       }
 
+      setLoading(false);
       return { error: null };
+
     } catch (err: any) {
       setLoading(false);
       return { error: err };
@@ -174,30 +152,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signUp = async (email: string, password: string, nome: string) => {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: window.location.origin,
-      }
-    });
-
-    if (!error && data.user) {
-      // Criar perfil
-      await supabase.from('profiles').insert({
-        id: data.user.id,
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
         email,
-        nome,
+        password,
       });
 
-      // Adicionar role de monitor
-      await supabase.from('user_roles').insert({
-        user_id: data.user.id,
-        role: 'monitor',
-      });
+      if (error) {
+        setLoading(false);
+        return { error };
+      }
+
+      if (!error && data.user) {
+        // Criar perfil
+        await supabase.from('profiles').insert({
+          id: data.user.id,
+          email,
+          nome,
+        });
+
+        // Adicionar role de monitor
+        await supabase.from('user_roles').insert({
+          user_id: data.user.id,
+          role: 'monitor',
+        });
+      }
+
+      setLoading(false);
+      return { error: null };
+    } catch (err: any) {
+      setLoading(false);
+      return { error: err };
     }
-
-    return { error };
   };
 
   const signOut = async () => {
@@ -213,20 +200,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{
-      user,
-      session,
-      loading,
-      isAdmin,
-      isMonitor,
-      aal,
-      hasMfaEnabled,
-      needsMfaVerification,
-      signIn,
-      signUp,
-      signOut,
-      refreshMfaStatus,
-    }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        loading,
+        isAdmin,
+        isMonitor,
+        aal,
+        hasMfaEnabled,
+        needsMfaVerification,
+        signIn,
+        signUp,
+        signOut,
+        refreshMfaStatus,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

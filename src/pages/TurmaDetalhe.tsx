@@ -75,7 +75,7 @@ export default function TurmaDetalhe() {
     }
 
     async function atualizarNotaAluno(alunoId: string) {
-        const { data } = await (supabase as any)
+        const { data: anotacoes } = await (supabase as any)
             .from("anotacoes")
             .select("tipo, peso")
             .eq("aluno_id", alunoId);
@@ -84,14 +84,28 @@ export default function TurmaDetalhe() {
         let leves = 0;
         let medias = 0;
 
-        (data || []).forEach((item: any) => {
-            if (item.tipo === "Leve") leves++;
-            else if (item.tipo === "Média") medias++;
-            else nota += Number(item.peso || 0);
-        });
+        if (anotacoes && anotacoes.length > 0) {
+            anotacoes.forEach((item: any) => {
+                const peso = Math.abs(Number(item.peso) || 0);
 
-        nota += Math.floor(leves / 3) * (-0.20);
-        nota += Math.floor(medias / 3) * (-0.30);
+                if (item.tipo === "Leve") {
+                    leves++;
+                }
+                else if (item.tipo === "Média") {
+                    medias++;
+                }
+                else if (item.tipo === "Grave" || item.tipo === "Gravíssima") {
+                    nota -= peso;
+                }
+                else {
+                    nota += peso;
+                }
+            });
+
+            // regra de acumulação
+            nota -= Math.floor(leves / 3) * 0.20;
+            nota -= Math.floor(medias / 3) * 0.30;
+        }
 
         if (nota > 10) nota = 10;
         if (nota < 0) nota = 0;

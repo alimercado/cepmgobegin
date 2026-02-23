@@ -53,22 +53,22 @@ function GradeIcon({ nota, size = 'md' }: { nota: number; size?: string }) {
     lg: 'h-12 w-12',
     xl: 'h-16 w-16'
   };
-  
+
   const iconClass = iconSizes[size as keyof typeof iconSizes] || iconSizes.md;
-  
+
   // EXCEPCIONAL: Medalha dourada girando lentamente + glow pulsante intenso
   if (nota >= 10) {
     return (
       <motion.div
         className="relative"
-        animate={{ 
+        animate={{
           rotate: [0, 5, -5, 0],
         }}
         transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
       >
         <motion.div
           className="absolute inset-0 rounded-full bg-[#D4AF37]/30 blur-xl"
-          animate={{ 
+          animate={{
             scale: [1, 1.5, 1],
             opacity: [0.5, 0.8, 0.5]
           }}
@@ -90,7 +90,7 @@ function GradeIcon({ nota, size = 'md' }: { nota: number; size?: string }) {
         </motion.div>
       </motion.div>
     );
-  } 
+  }
   // ÓTIMO: Medalha com glow
   else if (nota >= 9) {
     return (
@@ -109,7 +109,7 @@ function GradeIcon({ nota, size = 'md' }: { nota: number; size?: string }) {
         </div>
       </motion.div>
     );
-  } 
+  }
   // BOM: Escudo verde-oliva com bounce leve
   else if (nota >= 8) {
     return (
@@ -121,7 +121,7 @@ function GradeIcon({ nota, size = 'md' }: { nota: number; size?: string }) {
         <Shield className={iconClass} />
       </motion.div>
     );
-  } 
+  }
   // REGULAR: Alerta girando devagar
   else if (nota >= 6) {
     return (
@@ -133,19 +133,19 @@ function GradeIcon({ nota, size = 'md' }: { nota: number; size?: string }) {
         <AlertTriangle className={iconClass} />
       </motion.div>
     );
-  } 
+  }
   // INSUFICIENTE: Sirene piscando vermelho + shake
   else {
     return (
       <motion.div
-        animate={{ 
+        animate={{
           x: [-4, 4, -4, 4, 0],
           scale: [1, 1.05, 1]
         }}
-        transition={{ 
-          duration: 0.6, 
-          repeat: Infinity, 
-          repeatDelay: 1.5 
+        transition={{
+          duration: 0.6,
+          repeat: Infinity,
+          repeatDelay: 1.5
         }}
         className="relative"
       >
@@ -166,18 +166,18 @@ function GradeIcon({ nota, size = 'md' }: { nota: number; size?: string }) {
   }
 }
 
-export function GradeDisplay({ 
-  nota, 
-  size = 'md', 
+export function GradeDisplay({
+  nota,
+  size = 'md',
   showProgress = false,
   showBadge = true,
   showMessage = false,
-  className 
+  className
 }: GradeDisplayProps) {
   const grade = getDisciplineGrade(nota);
   const progress = getNotaProgress(nota);
   const gradientClass = getProgressGradient(nota);
-  
+
   const sizeClasses = {
     sm: 'text-lg',
     md: 'text-3xl',
@@ -203,23 +203,23 @@ export function GradeDisplay({
     <div className={cn('flex flex-col items-center gap-3 relative', className)}>
       {/* Partículas para Excepcional */}
       {nota >= 10 && (size === 'lg' || size === 'xl') && <GoldenParticles />}
-      
+
       {/* Icon animado */}
       {(size === 'lg' || size === 'xl' || size === 'md') && (
         <div className="mb-1">
           <GradeIcon nota={nota} size={size} />
         </div>
       )}
-      
+
       {/* Nota numérica com efeitos */}
-      <motion.div 
-        initial={{ scale: 0, opacity: 0 }} 
-        animate={{ scale: 1, opacity: 1 }} 
+      <motion.div
+        initial={{ scale: 0, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 200, delay: 0.1 }}
         className={cn(
           'font-bold font-mono relative',
           sizeClasses[size],
-          grade.textClass,
+          nota >= 7 ? "text-green-600" : nota >= 5 ? "text-yellow-600" : "text-red-600",
           nota >= 10 && 'drop-shadow-[0_0_20px_rgba(212,175,55,0.7)]',
           nota >= 9 && nota < 10 && 'drop-shadow-[0_0_12px_rgba(218,192,88,0.5)]',
           nota < 6 && 'drop-shadow-[0_0_10px_rgba(139,0,0,0.4)]'
@@ -233,9 +233,9 @@ export function GradeDisplay({
             transition={{ duration: 2, repeat: Infinity }}
           />
         )}
-        
+
         {formatNota(nota)}
-        
+
         {/* Sparkle para Excepcional */}
         {nota >= 10 && (
           <>
@@ -256,7 +256,7 @@ export function GradeDisplay({
           </>
         )}
       </motion.div>
-      
+
       {/* Badge com grau - mais vibrante */}
       {showBadge && (
         <motion.span
@@ -278,7 +278,7 @@ export function GradeDisplay({
           <span>{grade.label}</span>
         </motion.span>
       )}
-      
+
       {/* Mensagem motivacional vibrante */}
       {showMessage && (
         <motion.p
@@ -298,7 +298,7 @@ export function GradeDisplay({
           {grade.message}
         </motion.p>
       )}
-      
+
       {/* Progress bar melhorada com gradiente dinâmico */}
       {showProgress && (
         <div className="w-full mt-4">
@@ -319,13 +319,13 @@ export function GradeDisplay({
               <div className="w-[10%] border-r border-white/10" /> {/* 8 to 10 */}
               <div className="w-[25%]" /> {/* 10 to 15 */}
             </div>
-            
+
             {/* Barra de progresso com overshoot */}
-            <motion.div 
-              initial={{ width: 0 }} 
-              animate={{ width: `${progress}%` }} 
-              transition={{ 
-                duration: 1.2, 
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${progress}%` }}
+              transition={{
+                duration: 1.2,
                 ease: nota >= 10 ? [0.34, 1.56, 0.64, 1] : 'easeOut' // overshoot para >10
               }}
               className={cn(
@@ -341,7 +341,7 @@ export function GradeDisplay({
                   transition={{ duration: 2, repeat: Infinity, repeatDelay: 2 }}
                 />
               )}
-              
+
               {/* Glow extra para notas muito altas */}
               {nota >= 10 && (
                 <motion.div
@@ -351,7 +351,7 @@ export function GradeDisplay({
                 />
               )}
             </motion.div>
-            
+
             {/* Indicador de posição */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -370,12 +370,12 @@ export function GradeDisplay({
 // Compact inline version for tables with tooltip - mais interativo
 export function GradeBadge({ nota, className }: { nota: number; className?: string }) {
   const grade = getDisciplineGrade(nota);
-  
+
   return (
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             whileHover={{ scale: 1.08 }}
@@ -383,12 +383,12 @@ export function GradeBadge({ nota, className }: { nota: number; className?: stri
           >
             <span className={cn(
               'font-bold font-mono transition-all',
-              grade.textClass,
+              nota >= 7 ? "text-green-600" : nota >= 5 ? "text-yellow-600" : "text-red-600",
               nota >= 10 && 'drop-shadow-[0_0_6px_rgba(212,175,55,0.5)]'
             )}>
               {formatNota(nota)}
             </span>
-            <motion.span 
+            <motion.span
               className={cn(
                 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all',
                 grade.badgeClass,

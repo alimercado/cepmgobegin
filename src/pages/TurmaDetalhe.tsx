@@ -74,49 +74,7 @@ export default function TurmaDetalhe() {
         }
     }
 
-    async function atualizarNotaAluno(alunoId: string) {
-        const { data: anotacoes } = await (supabase as any)
-            .from("anotacoes")
-            .select("tipo, peso")
-            .eq("aluno_id", alunoId);
 
-        let nota = 8;
-        let leves = 0;
-        let medias = 0;
-
-        if (anotacoes && anotacoes.length > 0) {
-            anotacoes.forEach((item: any) => {
-                const peso = Math.abs(Number(item.peso) || 0);
-
-                if (item.tipo === "Leve") {
-                    leves++;
-                }
-                else if (item.tipo === "Média") {
-                    medias++;
-                }
-                else if (item.tipo === "Grave" || item.tipo === "Gravíssima") {
-                    nota -= peso;
-                }
-                else {
-                    nota += peso;
-                }
-            });
-
-            // regra de acumulação
-            nota -= Math.floor(leves / 3) * 0.20;
-            nota -= Math.floor(medias / 3) * 0.30;
-        }
-
-        if (nota > 10) nota = 10;
-        if (nota < 0) nota = 0;
-
-        nota = Number(nota.toFixed(2));
-
-        await supabase
-            .from("alunos")
-            .update({ nota_disciplinar: nota } as any)
-            .eq("id", alunoId);
-    }
 
     const fetchData = async () => {
         if (!id) return;
@@ -204,8 +162,61 @@ export default function TurmaDetalhe() {
                     deltaTotal -= Number(term.valor_desconto);
                 }
 
-                // 3. Atualizar nota
-                await atualizarNotaAluno(aluno.id);
+                // Cálculo seguro de nota em lote
+                const alunoId = aluno.id;
+                const { data: listAnotacoes } = await supabase
+                    .from("anotacoes")
+                    .select(`
+                        id,
+                        tipo_id,
+                        tipos_anotacao (
+                            categoria,
+                            nome,
+                            peso_base
+                        )
+                    `)
+                    .eq("aluno_id", alunoId);
+
+                let nota = 8;
+                let leves = 0;
+                let medias = 0;
+
+                if (listAnotacoes && listAnotacoes.length > 0) {
+                    listAnotacoes.forEach((item: any) => {
+                        const tipoRow = item.tipos_anotacao;
+                        if (!tipoRow) return;
+
+                        const nome = tipoRow.nome;
+                        const pesoInfo = tipoRow.peso_base;
+                        const peso = Math.abs(Number(pesoInfo) || 0);
+
+                        if (nome === "Leve") {
+                            leves++;
+                        }
+                        else if (nome === "Média") {
+                            medias++;
+                        }
+                        else if (nome === "Grave" || nome === "Gravíssima") {
+                            nota -= peso;
+                        }
+                        else {
+                            nota += peso;
+                        }
+                    });
+
+                    nota -= Math.floor(leves / 3) * 0.20;
+                    nota -= Math.floor(medias / 3) * 0.30;
+                }
+
+                if (nota > 10) nota = 10;
+                if (nota < 0) nota = 0;
+
+                nota = Number(nota.toFixed(2));
+
+                await supabase
+                    .from("alunos")
+                    .update({ nota_disciplinar: nota } as any)
+                    .eq("id", alunoId);
             }
 
             toast({ title: 'Anotações registradas em lote!' });
@@ -245,7 +256,61 @@ export default function TurmaDetalhe() {
                 };
                 await supabase.from('anotacoes').insert(payload);
 
-                await atualizarNotaAluno(aluno.id);
+                // Cálculo seguro de nota em lote
+                const alunoId = aluno.id;
+                const { data: listAnotacoes } = await supabase
+                    .from("anotacoes")
+                    .select(`
+                        id,
+                        tipo_id,
+                        tipos_anotacao (
+                            categoria,
+                            nome,
+                            peso_base
+                        )
+                    `)
+                    .eq("aluno_id", alunoId);
+
+                let nota = 8;
+                let leves = 0;
+                let medias = 0;
+
+                if (listAnotacoes && listAnotacoes.length > 0) {
+                    listAnotacoes.forEach((item: any) => {
+                        const tipoRow = item.tipos_anotacao;
+                        if (!tipoRow) return;
+
+                        const nome = tipoRow.nome;
+                        const pesoInfo = tipoRow.peso_base;
+                        const peso = Math.abs(Number(pesoInfo) || 0);
+
+                        if (nome === "Leve") {
+                            leves++;
+                        }
+                        else if (nome === "Média") {
+                            medias++;
+                        }
+                        else if (nome === "Grave" || nome === "Gravíssima") {
+                            nota -= peso;
+                        }
+                        else {
+                            nota += peso;
+                        }
+                    });
+
+                    nota -= Math.floor(leves / 3) * 0.20;
+                    nota -= Math.floor(medias / 3) * 0.30;
+                }
+
+                if (nota > 10) nota = 10;
+                if (nota < 0) nota = 0;
+
+                nota = Number(nota.toFixed(2));
+
+                await supabase
+                    .from("alunos")
+                    .update({ nota_disciplinar: nota } as any)
+                    .eq("id", alunoId);
             }
 
             toast({ title: 'Elogios registrados em lote!' });

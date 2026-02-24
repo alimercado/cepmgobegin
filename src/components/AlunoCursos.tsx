@@ -10,8 +10,8 @@ interface Curso {
     id: string;
     sigla: string;
     nome: string;
-    cor: string;
-    ativo: boolean;
+    cor?: string;
+    ativo?: boolean;
 }
 
 interface AlunoCursosProps {
@@ -36,11 +36,10 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
         const sb = supabase as any;
         setLoading(true);
         try {
-            // 1. Busque todos os cursos ativos
+            // 1. Busque todos os cursos
             const { data: cursosData, error: cursosError } = await sb
-                .from("cursos")
-                .select("id, sigla, nome, cor, ativo")
-                .eq("ativo", true)
+                .from("superdados")
+                .select("id, sigla, nome, cor")
                 .order("nome");
 
             if (cursosError) throw cursosError;
@@ -90,6 +89,16 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
                 (id) => !vinculos.includes(id)
             );
 
+            if (cursosParaRemover.length > 0) {
+                const { error: deleteError } = await sb
+                    .from("aluno_cursos")
+                    .delete()
+                    .eq("aluno_id", alunoId)
+                    .in("curso_id", cursosParaRemover);
+
+                if (deleteError) throw deleteError;
+            }
+
             if (cursosParaAdicionar.length > 0) {
                 const inserts = cursosParaAdicionar.map((cursoId) => ({
                     aluno_id: alunoId,
@@ -101,16 +110,6 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
                     .insert(inserts);
 
                 if (insertError) throw insertError;
-            }
-
-            if (cursosParaRemover.length > 0) {
-                const { error: deleteError } = await sb
-                    .from("aluno_cursos")
-                    .delete()
-                    .eq("aluno_id", alunoId)
-                    .in("curso_id", cursosParaRemover);
-
-                if (deleteError) throw deleteError;
             }
 
             toast({
@@ -149,7 +148,7 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
     if (cursos.length === 0) {
         return (
             <div className="text-sm text-muted-foreground p-4">
-                Nenhum curso ativo foi encontrado no sistema.
+                Nenhum curso foi encontrado no sistema.
             </div>
         );
     }

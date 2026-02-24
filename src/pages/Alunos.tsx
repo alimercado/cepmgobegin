@@ -46,6 +46,7 @@ interface Aluno {
   turma?: {
     nome: string;
   };
+  cursos?: { id: string; nome: string }[];
 }
 
 interface Turma {
@@ -58,10 +59,12 @@ export default function Alunos() {
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [alunosArquivados, setAlunosArquivados] = useState<Aluno[]>([]);
   const [turmas, setTurmas] = useState<Turma[]>([]);
+  const [cursos, setCursos] = useState<{ id: string; nome: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchNome, setSearchNome] = useState('');
   const [filterTurma, setFilterTurma] = useState<string>('all');
   const [filterAno, setFilterAno] = useState<string>('all');
+  const [filterCurso, setFilterCurso] = useState<string>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
@@ -92,6 +95,7 @@ export default function Alunos() {
   useEffect(() => {
     fetchAlunos();
     fetchTurmas();
+    fetchCursos();
   }, []);
 
   const fetchAlunos = async () => {
@@ -106,6 +110,12 @@ export default function Alunos() {
           turnos (
             nome
           )
+        ),
+        aluno_cursos (
+          cursos (
+            id,
+            nome
+          )
         )
       `).eq('arquivado', false).order('nome'),
       supabase.from('alunos').select(`
@@ -118,18 +128,34 @@ export default function Alunos() {
           turnos (
             nome
           )
+        ),
+        aluno_cursos (
+          cursos (
+            id,
+            nome
+          )
         )
       `).eq('arquivado', true).order('nome')
     ]);
 
-    if (ativos.data) setAlunos(ativos.data as Aluno[]);
-    if (arquivados.data) setAlunosArquivados(arquivados.data as Aluno[]);
+    const formatarAlunos = (data: any[]) => data.map(aluno => ({
+      ...aluno,
+      cursos: aluno.aluno_cursos?.map((ac: any) => ac.cursos).filter(Boolean) || []
+    }));
+
+    if (ativos.data) setAlunos(formatarAlunos(ativos.data));
+    if (arquivados.data) setAlunosArquivados(formatarAlunos(arquivados.data));
     setLoading(false);
   };
 
   const fetchTurmas = async () => {
     const { data } = await supabase.from('turmas').select('id, nome, ano_letivo').order('nome');
     if (data) setTurmas(data);
+  };
+
+  const fetchCursos = async () => {
+    const { data } = await supabase.from('cursos').select('id, nome').eq('ativo', true).order('nome');
+    if (data) setCursos(data);
   };
 
   const validateNome = (nome: string): boolean => {
@@ -374,9 +400,10 @@ export default function Alunos() {
         safeString(aluno.matricula).toLowerCase().includes(debouncedSearch.toLowerCase());
       const matchTurma = filterTurma === 'all' || aluno.turma_id === filterTurma;
       const matchAno = filterAno === 'all' || aluno.ano_entrada.toString() === filterAno;
-      return matchNome && matchTurma && matchAno;
+      const matchCurso = filterCurso === 'all' || (aluno.cursos && aluno.cursos.some(c => c.id === filterCurso));
+      return matchNome && matchTurma && matchAno && matchCurso;
     });
-  }, [alunos, debouncedSearch, filterTurma, filterAno]);
+  }, [alunos, debouncedSearch, filterTurma, filterAno, filterCurso]);
 
   const anosEntrada = useMemo(() => {
     return [...new Set(alunos.map((a) => a.ano_entrada))].sort((a, b) => b - a);
@@ -620,6 +647,18 @@ export default function Alunos() {
                 </div>
               </div>
 
+              <Select value={filterCurso} onValueChange={setFilterCurso}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Filtrar por curso" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos os cursos</SelectItem>
+                  {cursos.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
               <Select value={filterTurma} onValueChange={setFilterTurma}>
                 <SelectTrigger>
                   <SelectValue placeholder="Filtrar por turma" />
@@ -632,17 +671,6 @@ export default function Alunos() {
                 </SelectContent>
               </Select>
 
-              <Select value={filterAno} onValueChange={setFilterAno}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Filtrar por ano" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos os anos</SelectItem>
-                  {anosEntrada.map((ano) => (
-                    <SelectItem key={ano} value={ano.toString()}>{ano}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
           </div>
 

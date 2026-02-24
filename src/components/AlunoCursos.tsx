@@ -70,10 +70,17 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
                 // Atualização otimista
                 setVinculos((prev) => [...prev, cursoId]);
 
-                // Ao marcar, insira na tabela
+                // Ao marcar, faça upsert na tabela (evita duplicidade e define status)
                 const { error } = await sb
                     .from("aluno_cursos")
-                    .insert({ aluno_id: alunoId, curso_id: cursoId });
+                    .upsert(
+                        {
+                            aluno_id: alunoId,
+                            curso_id: cursoId,
+                            status: "ativo"
+                        },
+                        { onConflict: 'aluno_id, curso_id' }
+                    );
 
                 if (error) throw error;
             } else {

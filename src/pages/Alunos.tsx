@@ -99,53 +99,30 @@ export default function Alunos() {
   }, []);
 
   const fetchAlunos = async () => {
-    const [ativos, arquivados] = await Promise.all([
-      supabase.from('alunos').select(`
-        *,
-        nota_disciplinar (
-          valor
-        ),
-        turmas (
-          turno_id,
-          turnos (
-            nome
-          )
-        ),
-        aluno_cursos (
-          cursos (
-            id,
-            nome
-          )
-        )
-      `).eq('arquivado', false).order('nome'),
-      supabase.from('alunos').select(`
-        *,
-        nota_disciplinar (
-          valor
-        ),
-        turmas (
-          turno_id,
-          turnos (
-            nome
-          )
-        ),
-        aluno_cursos (
-          cursos (
-            id,
-            nome
-          )
-        )
-      `).eq('arquivado', true).order('nome')
-    ]);
+    try {
+      const [ativos, arquivados] = await Promise.all([
+        supabase.from('alunos').select('*').eq('arquivado', false).order('nome'),
+        supabase.from('alunos').select('*').eq('arquivado', true).order('nome')
+      ]);
 
-    const formatarAlunos = (data: any[]) => data.map(aluno => ({
-      ...aluno,
-      cursos: aluno.aluno_cursos?.map((ac: any) => ac.cursos).filter(Boolean) || []
-    }));
+      const formatarAlunos = (data: any[]) => data.map(aluno => ({
+        ...aluno,
+        cursos: [],
+        turmas: null,
+        nota_disciplinar: []
+      }));
 
-    if (ativos.data) setAlunos(formatarAlunos(ativos.data));
-    if (arquivados.data) setAlunosArquivados(formatarAlunos(arquivados.data));
-    setLoading(false);
+      if (ativos.data) {
+        setAlunos(formatarAlunos(ativos.data));
+      }
+      if (arquivados.data) {
+        setAlunosArquivados(formatarAlunos(arquivados.data));
+      }
+    } catch (error) {
+      console.error("Erro ao buscar alunos:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const fetchTurmas = async () => {

@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface Curso {
     id: string;
@@ -19,8 +20,10 @@ interface AlunoCursosProps {
 
 export function AlunoCursos({ alunoId }: AlunoCursosProps) {
     const [cursos, setCursos] = useState<Curso[]>([]);
+    const [vinculosOriginais, setVinculosOriginais] = useState<string[]>([]);
     const [vinculos, setVinculos] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -50,7 +53,9 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
                 .eq("aluno_id", alunoId);
 
             if (vinculosError) throw vinculosError;
-            setVinculos((vinculosData || []).map((v) => v.curso_id));
+            const ids = (vinculosData || []).map((v: any) => v.curso_id);
+            setVinculosOriginais(ids);
+            setVinculos(ids);
         } catch (error: any) {
             console.error("Erro ao buscar cursos:", error);
             toast({
@@ -63,50 +68,75 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
         }
     };
 
-    const handleToggle = async (cursoId: string, checked: boolean) => {
+    const handleToggle = (cursoId: string, checked: boolean) => {
+        if (checked) {
+            setVinculos((prev) => [...prev, cursoId]);
+        } else {
+            setVinculos((prev) => prev.filter((id) => id !== cursoId));
+        }
+    };
+
+    const handleSave = async () => {
         const sb = supabase as any;
+        setIsSaving(true);
         try {
-            if (checked) {
-                // Atualização otimista
-                setVinculos((prev) => [...prev, cursoId]);
+            // Cursos a adicionar
+            const cursosParaAdicionar = vinculos.filter(
+                (id) => !vinculosOriginais.includes(id)
+            );
 
-                // Ao marcar, faça upsert na tabela (evita duplicidade e define status)
-                const { error } = await sb
+            // Cursos a remover
+            const cursosParaRemover = vinculosOriginais.filter(
+                (id) => !vinculos.includes(id)
+            );
+
+            if (cursosParaAdicionar.length > 0) {
+                const inserts = cursosParaAdicionar.map((cursoId) => ({
+                    aluno_id: alunoId,
+                    curso_id: cursoId,
+                    status: 'ativo'
+                }));
+                const { error: insertError } = await sb
                     .from("aluno_cursos")
-                    .upsert(
-                        {
-                            aluno_id: alunoId,
-                            curso_id: cursoId,
-                            status: "ativo"
-                        },
-                        { onConflict: 'aluno_id, curso_id' }
-                    );
+                    .insert(inserts);
 
-                if (error) throw error;
-            } else {
-                // Atualização otimista
-                setVinculos((prev) => prev.filter((id) => id !== cursoId));
+                if (insertError) throw insertError;
+            }
 
-                // Ao desmarcar, remova da tabela
-                const { error } = await sb
+            if (cursosParaRemover.length > 0) {
+                const { error: deleteError } = await sb
                     .from("aluno_cursos")
                     .delete()
                     .eq("aluno_id", alunoId)
-                    .eq("curso_id", cursoId);
+                    .in("curso_id", cursosParaRemover);
 
-                if (error) throw error;
+                if (deleteError) throw deleteError;
             }
+
+            toast({
+                title: "Sucesso",
+                description: "Cursos alterados com sucesso.",
+            });
+
+            // Atualizar o estado original após salvar para refletir a nova realidade
+            setVinculosOriginais([...vinculos]);
         } catch (error: any) {
             console.error("Erro ao atualizar vínculo:", error);
             toast({
-                title: "Erro ao atualizar o curso do aluno",
+                title: "Erro ao atualizar os cursos do aluno",
                 description: error.message,
                 variant: "destructive",
             });
             // Reverter alteração otimista em caso de erro
             fetchData();
+        } finally {
+            setIsSaving(false);
         }
     };
+
+    const isDirty =
+        vinculos.length !== vinculosOriginais.length ||
+        vinculos.some(id => !vinculosOriginais.includes(id));
 
     if (loading) {
         return (
@@ -159,6 +189,21 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
                         </Label>
                     </div>
                 ))}
+            </div>
+            <div className="flex justify-end pt-4 border-t">
+                <Button
+                    onClick={handleSave}
+                    disabled={!isDirty || isSaving}
+                >
+                    {isSaving ? (
+                        <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Salvando...
+                        </>
+                    ) : (
+                        "Salvar Alterações"
+                    )}
+                </Button>
             </div>
         </div>
     );

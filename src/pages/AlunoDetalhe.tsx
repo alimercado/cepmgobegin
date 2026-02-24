@@ -18,6 +18,7 @@ import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { DateInput } from '@/components/DateInput';
 import { GradeDisplay } from '@/components/GradeDisplay';
+import { AlunoCursos } from '@/components/AlunoCursos';
 
 
 
@@ -1051,6 +1052,11 @@ export default function AlunoDetalhe() {
           </div>
         </div>
 
+        {/* Cursos do Aluno */}
+        <div className="card-military p-6 mt-6">
+          <AlunoCursos alunoId={id as string} />
+        </div>
+
         {/* Lançar section */}
         <Tabs defaultValue="anotacoes" className="w-full">
           <TabsList className="flex flex-col h-auto md:grid md:grid-cols-3 md:h-10 bg-muted/30 p-1 md:bg-muted">
@@ -1066,7 +1072,7 @@ export default function AlunoDetalhe() {
                   <SelectContent>
                     {tiposAnotacaoDb.map((tipo) => (
                       <SelectItem key={tipo.id} value={tipo.id}>
-                        {tipo.categoria} - {tipo.nome}
+                        {tipo.acumula ? `${tipo.nome} (acumula)` : `${tipo.nome} (${Number(tipo.peso_base).toFixed(2)})`}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1081,18 +1087,23 @@ export default function AlunoDetalhe() {
           </TabsContent >
           <TabsContent value="elogios" className="card-military p-4 mt-6">
             <div className="space-y-4">
-              <div className="flex gap-2">
-                <Select value={elogioTipo} onValueChange={setElogioTipo}>
-                  <SelectTrigger className="w-1/2"><SelectValue placeholder="Tipo do elogio" /></SelectTrigger>
-                  <SelectContent>
-                    {tiposAnotacaoDb.map((tipo) => (
-                      <SelectItem key={tipo.id} value={tipo.id}>
-                        {tipo.categoria} - {tipo.nome}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <DateInput value={elogioData} onChange={setElogioData} placeholder="Data da Ocorrência" className="w-1/2" />
+              <div className="flex flex-col md:flex-row gap-4">
+                <div className="flex flex-wrap gap-2">
+                  {tiposAnotacaoDb.filter(tipo => Number(tipo.peso_base) > 0).map((tipo) => (
+                    <Button
+                      key={tipo.id}
+                      type="button"
+                      variant={elogioTipo === tipo.id ? "default" : "outline"}
+                      onClick={() => setElogioTipo(tipo.id)}
+                      className={elogioTipo === tipo.id ? "bg-amber-500 hover:bg-amber-600 text-white font-bold" : ""}
+                    >
+                      {tipo.nome} (+{Number(tipo.peso_base).toFixed(2)})
+                    </Button>
+                  ))}
+                </div>
+                <div className="md:ml-auto w-full md:w-1/3">
+                  <DateInput value={elogioData} onChange={setElogioData} placeholder="Data da Ocorrência" />
+                </div>
               </div>
               <Textarea placeholder="Descrição (opcional)" value={elogioDesc} onChange={e => setElogioDesc(e.target.value)} />
               <Button onClick={handleElogio} disabled={saving} className="btn-gold">

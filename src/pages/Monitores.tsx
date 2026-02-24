@@ -384,6 +384,37 @@ export default function Monitores() {
         }
     };
 
+    async function handleUploadManualDirect(event: any) {
+        const file = event.target.files[0];
+
+        if (!file) return;
+
+        const fileName = `manual-${Date.now()}.pdf`;
+
+        const { error } = await supabase.storage
+            .from("manuais")
+            .upload(fileName, file, {
+                cacheControl: "3600",
+                upsert: true
+            });
+
+        if (error) {
+            console.error("Erro ao enviar manual:", error.message);
+            return;
+        }
+
+        const { data } = supabase.storage
+            .from("manuais")
+            .getPublicUrl(fileName);
+
+        const url = data.publicUrl;
+
+        await supabase
+            .from("configuracoes")
+            .update({ manual_url: url })
+            .eq("id", 1);
+    }
+
     const handleUploadManual = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!manualFile || !manualName) return;
@@ -918,7 +949,10 @@ export default function Monitores() {
                                                 ref={fileInputRef}
                                                 className="hidden"
                                                 accept="application/pdf"
-                                                onChange={(e) => setManualFile(e.target.files?.[0] || null)}
+                                                onChange={(e) => {
+                                                    setManualFile(e.target.files?.[0] || null);
+                                                    handleUploadManualDirect(e);
+                                                }}
                                             />
                                             <Upload className="h-10 w-10 text-muted-foreground mx-auto mb-2" />
                                             <p className="text-sm font-medium text-navy">

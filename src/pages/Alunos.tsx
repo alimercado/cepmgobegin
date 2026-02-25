@@ -101,8 +101,8 @@ export default function Alunos() {
   const fetchAlunos = async () => {
     try {
       const [ativos, arquivados, { data: vinculos }] = await Promise.all([
-        supabase.from('alunos').select('*, notas(valor)').eq('arquivado', false).order('nome'),
-        supabase.from('alunos').select('*, notas(valor)').eq('arquivado', true).order('nome'),
+        supabase.from('alunos').select('*, notas:nota_disciplinar(valor)').eq('arquivado', false).order('nome'),
+        supabase.from('alunos').select('*, notas:nota_disciplinar(valor)').eq('arquivado', true).order('nome'),
         supabase.from('aluno_cursos').select('aluno_id, cursos(id, sigla, nome, cor)')
       ]);
 

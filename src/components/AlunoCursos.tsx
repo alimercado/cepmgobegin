@@ -175,6 +175,7 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
                                 >
                                     <Checkbox
                                         id={`curso-${curso.id}`}
+                                        value={curso.id}
                                         checked={vinculos.includes(curso.id)}
                                         onCheckedChange={(checked) =>
                                             handleToggle(curso.id, checked as boolean)
@@ -191,10 +192,7 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
                                             />
                                         )}
                                         <div className="flex flex-col">
-                                            <span className="font-semibold">{curso.sigla}</span>
-                                            <span className="text-xs text-muted-foreground">
-                                                {curso.nome}
-                                            </span>
+                                            <span className="font-semibold">{curso.sigla} - {curso.nome}</span>
                                         </div>
                                     </Label>
                                 </div>

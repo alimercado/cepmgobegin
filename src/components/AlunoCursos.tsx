@@ -44,7 +44,7 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
         try {
             // 1. Busque todos os cursos
             const { data: cursosData, error: cursosError } = await sb
-                .from("superdados")
+                .from("cursos")
                 .select("id, sigla, nome, cor")
                 .order("nome");
 
@@ -54,13 +54,15 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
             // 2. Busque os cursos que o aluno já participa
             const { data: vinculosData, error: vinculosError } = await sb
                 .from("aluno_cursos")
-                .select("curso_id")
+                .select("curso_id, cursos(sigla)")
                 .eq("aluno_id", alunoId);
 
             if (vinculosError) throw vinculosError;
-            const ids = (vinculosData || []).map((v: any) => v.curso_id);
-            setVinculosOriginais(ids);
-            setVinculos(ids);
+            const siglas = (vinculosData || [])
+                .map((v: any) => v.cursos?.sigla)
+                .filter(Boolean);
+            setVinculosOriginais(siglas);
+            setVinculos(siglas);
         } catch (error: any) {
             console.error("Erro ao buscar cursos:", error);
             toast({
@@ -86,36 +88,48 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
         setIsSaving(true);
         try {
             // Cursos a adicionar
-            const cursosParaAdicionar = vinculos.filter(
-                (id) => !vinculosOriginais.includes(id)
+            const siglasParaAdicionar = vinculos.filter(
+                (sigla) => !vinculosOriginais.includes(sigla)
             );
 
             // Cursos a remover
-            const cursosParaRemover = vinculosOriginais.filter(
-                (id) => !vinculos.includes(id)
+            const siglasParaRemover = vinculosOriginais.filter(
+                (sigla) => !vinculos.includes(sigla)
             );
 
-            if (cursosParaRemover.length > 0) {
-                const { error: deleteError } = await sb
-                    .from("aluno_cursos")
-                    .delete()
-                    .eq("aluno_id", alunoId)
-                    .in("curso_id", cursosParaRemover);
+            if (siglasParaRemover.length > 0) {
+                const idsRemover = cursos
+                    .filter(c => siglasParaRemover.includes(c.sigla))
+                    .map(c => c.id);
 
-                if (deleteError) throw deleteError;
+                if (idsRemover.length > 0) {
+                    const { error: deleteError } = await sb
+                        .from("aluno_cursos")
+                        .delete()
+                        .eq("aluno_id", alunoId)
+                        .in("curso_id", idsRemover);
+
+                    if (deleteError) throw deleteError;
+                }
             }
 
-            if (cursosParaAdicionar.length > 0) {
-                const inserts = cursosParaAdicionar.map((cursoId) => ({
-                    aluno_id: alunoId,
-                    curso_id: cursoId,
-                    status: 'ativo'
-                }));
-                const { error: insertError } = await sb
-                    .from("aluno_cursos")
-                    .insert(inserts);
+            if (siglasParaAdicionar.length > 0) {
+                const { data: novos } = await sb
+                    .from("cursos")
+                    .select("id")
+                    .in("sigla", siglasParaAdicionar);
 
-                if (insertError) throw insertError;
+                if (novos && novos.length > 0) {
+                    const inserts = novos.map((c: any) => ({
+                        aluno_id: alunoId,
+                        curso_id: c.id
+                    }));
+                    const { error: insertError } = await sb
+                        .from("aluno_cursos")
+                        .insert(inserts);
+
+                    if (insertError) throw insertError;
+                }
             }
 
             toast({
@@ -174,11 +188,11 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
                                     className="flex items-center space-x-3 border rounded-lg p-3 hover:border-accent transition-colors bg-card"
                                 >
                                     <Checkbox
-                                        id={`curso-${curso.id}`}
-                                        value={curso.id}
-                                        checked={vinculos.includes(curso.id)}
+                                        id={`curso-${curso.sigla}`}
+                                        value={curso.sigla}
+                                        checked={vinculos.includes(curso.sigla)}
                                         onCheckedChange={(checked) =>
-                                            handleToggle(curso.id, checked as boolean)
+                                            handleToggle(curso.sigla, checked as boolean)
                                         }
                                     />
                                     <Label

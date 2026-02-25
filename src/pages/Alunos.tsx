@@ -100,14 +100,21 @@ export default function Alunos() {
 
   const fetchAlunos = async () => {
     try {
-      const [ativos, arquivados] = await Promise.all([
+      const [ativos, arquivados, { data: vinculos }] = await Promise.all([
         supabase.from('alunos').select('*').eq('arquivado', false).order('nome'),
-        supabase.from('alunos').select('*').eq('arquivado', true).order('nome')
+        supabase.from('alunos').select('*').eq('arquivado', true).order('nome'),
+        supabase.from('aluno_cursos').select('aluno_id, cursos(id, sigla, nome, cor)')
       ]);
+
+      const vinculosPorAluno = (vinculos || []).reduce((acc: any, v: any) => {
+        if (!acc[v.aluno_id]) acc[v.aluno_id] = [];
+        if (v.cursos) acc[v.aluno_id].push(v.cursos);
+        return acc;
+      }, {});
 
       const formatarAlunos = (data: any[]) => data.map(aluno => ({
         ...aluno,
-        cursos: [],
+        cursos: vinculosPorAluno[aluno.id] || [],
         turmas: null,
         nota_disciplinar: []
       }));
@@ -131,8 +138,15 @@ export default function Alunos() {
   };
 
   const fetchCursos = async () => {
-    const { data } = await supabase.from('cursos').select('id, nome').eq('ativo', true).order('nome');
+    const { data } = await supabase.from('cursos').select('id, nome, sigla').order('sigla');
     if (data) setCursos(data);
+  };
+
+  const getCorHex = (cor?: string) => {
+    if (cor === 'azul') return '#3b82f6';
+    if (cor === 'vermelho') return '#ef4444';
+    if (cor === 'preto') return '#000000';
+    return cor || 'transparent';
   };
 
   const validateNome = (nome: string): boolean => {
@@ -670,7 +684,8 @@ export default function Alunos() {
                 <div
                   key={aluno.id}
                   onClick={() => navigate(`/alunos/${aluno.id}`)}
-                  className="card-military p-4 cursor-pointer group hover:border-accent transition-colors"
+                  className="card-military p-4 cursor-pointer group hover:border-accent transition-colors border-l-4"
+                  style={{ borderLeftColor: aluno.cursos?.[0]?.cor ? getCorHex(aluno.cursos[0].cor) : 'transparent' }}
                 >
                   <div className="flex flex-row items-center gap-3 text-left">
                     {/* Avatar */}
@@ -685,13 +700,24 @@ export default function Alunos() {
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      {/* Matrícula Badge */}
-                      {aluno.matricula && (
-                        <span className="inline-flex items-center gap-1 text-[10px] bg-accent/20 text-accent px-1.5 py-0.5 rounded-full mb-0.5">
-                          <IdCard className="h-3 w-3" />
-                          {aluno.matricula}
-                        </span>
-                      )}
+                      {/* Matrícula e Badges */}
+                      <div className="flex flex-wrap gap-1 mb-1">
+                        {aluno.matricula && (
+                          <span className="inline-flex items-center gap-1 text-[10px] bg-accent/20 text-accent px-1.5 py-0.5 rounded-full">
+                            <IdCard className="h-3 w-3" />
+                            {aluno.matricula}
+                          </span>
+                        )}
+                        {aluno.cursos?.map((c: any) => (
+                          <span
+                            key={c.id}
+                            className="inline-flex items-center text-[10px] text-white px-2 py-0.5 rounded-full font-bold shadow-sm"
+                            style={{ backgroundColor: getCorHex(c.cor) }}
+                          >
+                            {c.sigla}
+                          </span>
+                        ))}
+                      </div>
                       <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors truncate text-sm">
                         {aluno.nome}
                       </h3>

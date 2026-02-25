@@ -101,8 +101,8 @@ export default function Alunos() {
   const fetchAlunos = async () => {
     try {
       const [ativos, arquivados, { data: vinculos }] = await Promise.all([
-        supabase.from('alunos').select('*').eq('arquivado', false).order('nome'),
-        supabase.from('alunos').select('*').eq('arquivado', true).order('nome'),
+        supabase.from('alunos').select('*, notas(valor)').eq('arquivado', false).order('nome'),
+        supabase.from('alunos').select('*, notas(valor)').eq('arquivado', true).order('nome'),
         supabase.from('aluno_cursos').select('aluno_id, cursos(id, sigla, nome, cor)')
       ]);
 
@@ -147,6 +147,12 @@ export default function Alunos() {
     if (cor === 'vermelho') return '#ef4444';
     if (cor === 'preto') return '#000000';
     return cor || 'transparent';
+  };
+
+  const calcularMedia = (notasData?: { valor: number }[] | any): number => {
+    if (!notasData || !Array.isArray(notasData) || notasData.length === 0) return 0;
+    const soma = notasData.reduce((acc, curr) => acc + Number(curr.valor), 0);
+    return soma / notasData.length;
   };
 
   const validateNome = (nome: string): boolean => {
@@ -727,7 +733,7 @@ export default function Alunos() {
                     </div>
 
                     <div className="shrink-0">
-                      <GradeBadge nota={aluno.nota_disciplinar?.[0]?.valor ?? 0} />
+                      <GradeBadge nota={calcularMedia(aluno.notas)} />
                     </div>
                   </div>
                 </div>
@@ -765,7 +771,7 @@ export default function Alunos() {
                     </div>
                     <div className="text-right">
                       <div className="text-xl font-bold text-muted-foreground">
-                        {Number(aluno.nota_disciplinar?.[0]?.valor ?? 0).toFixed(2)}
+                        {calcularMedia(aluno.notas).toFixed(2)}
                       </div>
                     </div>
                   </div>

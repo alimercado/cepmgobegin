@@ -5,6 +5,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+    Accordion,
+    AccordionContent,
+    AccordionItem,
+    AccordionTrigger,
+} from "@/components/ui/accordion";
 
 interface Curso {
     id: string;
@@ -155,40 +161,48 @@ export function AlunoCursos({ alunoId }: AlunoCursosProps) {
 
     return (
         <div className="space-y-4">
-            <h3 className="text-lg font-medium text-foreground">Cursos do Aluno</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {cursos.map((curso) => (
-                    <div
-                        key={curso.id}
-                        className="flex items-center space-x-3 border rounded-lg p-3 hover:border-accent transition-colors bg-card"
-                    >
-                        <Checkbox
-                            id={`curso-${curso.id}`}
-                            checked={vinculos.includes(curso.id)}
-                            onCheckedChange={(checked) =>
-                                handleToggle(curso.id, checked as boolean)
-                            }
-                        />
-                        <Label
-                            htmlFor={`curso-${curso.id}`}
-                            className="flex items-center space-x-3 cursor-pointer flex-1"
-                        >
-                            {curso.cor && (
+            <Accordion type="single" collapsible className="w-full">
+                <AccordionItem value="cursos">
+                    <AccordionTrigger className="text-lg font-medium text-foreground hover:no-underline">
+                        Gerenciar Cursos do Aluno
+                    </AccordionTrigger>
+                    <AccordionContent>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 pb-2">
+                            {cursos.map((curso) => (
                                 <div
-                                    className="w-3 h-3 rounded-full shrink-0"
-                                    style={{ backgroundColor: curso.cor }}
-                                />
-                            )}
-                            <div className="flex flex-col">
-                                <span className="font-semibold">{curso.sigla}</span>
-                                <span className="text-xs text-muted-foreground">
-                                    {curso.nome}
-                                </span>
-                            </div>
-                        </Label>
-                    </div>
-                ))}
-            </div>
+                                    key={curso.id}
+                                    className="flex items-center space-x-3 border rounded-lg p-3 hover:border-accent transition-colors bg-card"
+                                >
+                                    <Checkbox
+                                        id={`curso-${curso.id}`}
+                                        checked={vinculos.includes(curso.id)}
+                                        onCheckedChange={(checked) =>
+                                            handleToggle(curso.id, checked as boolean)
+                                        }
+                                    />
+                                    <Label
+                                        htmlFor={`curso-${curso.id}`}
+                                        className="flex items-center space-x-3 cursor-pointer flex-1"
+                                    >
+                                        {curso.cor && (
+                                            <div
+                                                className="w-3 h-3 rounded-full shrink-0"
+                                                style={{ backgroundColor: curso.cor }}
+                                            />
+                                        )}
+                                        <div className="flex flex-col">
+                                            <span className="font-semibold">{curso.sigla}</span>
+                                            <span className="text-xs text-muted-foreground">
+                                                {curso.nome}
+                                            </span>
+                                        </div>
+                                    </Label>
+                                </div>
+                            ))}
+                        </div>
+                    </AccordionContent>
+                </AccordionItem>
+            </Accordion>
             <div className="flex justify-end pt-4 border-t">
                 <Button
                     onClick={handleSave}

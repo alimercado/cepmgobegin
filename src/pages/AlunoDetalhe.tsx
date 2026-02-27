@@ -57,7 +57,7 @@ interface HistoricoItem {
 export default function AlunoDetalhe() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isProfessor, professorId, tenantId, isAdmin } = useAuth();
   const { toast } = useToast();
   const [aluno, setAluno] = useState<any>(null);
   const [notaAtual, setNotaAtual] = useState<number>(8);
@@ -80,6 +80,11 @@ export default function AlunoDetalhe() {
   const [elogioTipo, setElogioTipo] = useState<string>('');
   const [elogioDesc, setElogioDesc] = useState('');
   const [novaTurma, setNovaTurma] = useState('');
+
+  // Pedagogical event states
+  const [pedagogicoTipo, setPedagogicoTipo] = useState('');
+  const [pedagogicoDesc, setPedagogicoDesc] = useState('');
+  const [pedagogicoData, setPedagogicoData] = useState<Date | undefined>(new Date());
 
   // Date states for forms
   const [anotacaoData, setAnotacaoData] = useState<Date | undefined>(new Date());
@@ -161,7 +166,9 @@ export default function AlunoDetalhe() {
   };
 
   const fetchAluno = async () => {
-    const { data } = await supabase.from('alunos').select('*, turma:turmas(nome, ano_letivo)').eq('id', id).single();
+    let query = (supabase.from('alunos') as any).select('*, turma:turmas(nome, ano_letivo)').eq('id', id);
+    if (tenantId) query = query.eq('tenant_id', tenantId);
+    const { data } = await query.single();
     if (data) {
       setAluno(data);
       if ((data as any).nota_disciplinar !== undefined) {
@@ -172,16 +179,30 @@ export default function AlunoDetalhe() {
   };
 
   const fetchTurmas = async () => {
-    const { data } = await supabase.from('turmas').select('*').order('ano_letivo', { ascending: false });
+    let query = supabase.from('turmas').select('*');
+    if (tenantId) query = query.eq('tenant_id', tenantId);
+    const { data } = await query.order('ano_letivo', { ascending: false });
     if (data) setTurmas(data);
   };
 
   const fetchAllHistorico = async () => {
+    let anotacoesQuery = (supabase.from('anotacoes') as any).select('*').eq('aluno_id', id);
+    let elogiosQuery = (supabase.from('elogios') as any).select('*').eq('aluno_id', id);
+    let termosQuery = (supabase.from('termos') as any).select('*').eq('aluno_id', id);
+    let faltasQuery = (supabase.from('faltas') as any).select('*').eq('aluno_id', id);
+
+    if (tenantId) {
+      anotacoesQuery = anotacoesQuery.eq('tenant_id', tenantId);
+      elogiosQuery = elogiosQuery.eq('tenant_id', tenantId);
+      termosQuery = termosQuery.eq('tenant_id', tenantId);
+      faltasQuery = faltasQuery.eq('tenant_id', tenantId);
+    }
+
     const [anotacoes, elogios, termos, faltas, profiles] = await Promise.all([
-      supabase.from('anotacoes').select('*').eq('aluno_id', id).order('created_at', { ascending: false }),
-      supabase.from('elogios').select('*').eq('aluno_id', id).order('created_at', { ascending: false }),
-      supabase.from('termos').select('*').eq('aluno_id', id).order('created_at', { ascending: false }),
-      supabase.from('faltas').select('*').eq('aluno_id', id).order('created_at', { ascending: false }),
+      anotacoesQuery.order('created_at', { ascending: false }),
+      elogiosQuery.order('created_at', { ascending: false }),
+      termosQuery.order('created_at', { ascending: false }),
+      faltasQuery.order('created_at', { ascending: false }),
       supabase.from('profiles').select('id, nome'),
     ]);
 
@@ -315,6 +336,32 @@ export default function AlunoDetalhe() {
       ano_letivo: anoLetivo,
       created_at: dateToSave
     };
+
+    if (tenantId) payload.tenant_id = tenantId;
+
+    if (isProfessor) {
+      // Professor Flow: use aluno_eventos_disciplinares
+      const profPayload: any = {
+        aluno_id: id,
+        turma_id: aluno?.turma_id,
+        tenant_id: tenantId,
+        criado_por: professorId,
+        tipo: 'anotacao',
+        tipo_id: anotacaoTipo,
+        descricao: anotacaoDesc,
+        status: 'PENDENTE',
+        created_at: dateToSave
+      };
+      await (supabase as any).from('aluno_eventos_disciplinares').insert(profPayload);
+
+      setAnotacaoTipo('');
+      setAnotacaoDesc('');
+      setAnotacaoData(new Date());
+      setSaving(false);
+      toast({ title: 'Anotação enviada para aprovação!' });
+      return;
+    }
+
     await supabase.from('anotacoes').insert(payload);
 
     // 2. Verificar acúmulos e aplicar termos
@@ -433,6 +480,32 @@ export default function AlunoDetalhe() {
       ano_letivo: anoLetivo,
       created_at: dateToSave
     };
+
+    if (tenantId) payload.tenant_id = tenantId;
+
+    if (isProfessor) {
+      // Professor Flow: use aluno_eventos_disciplinares
+      const profPayload: any = {
+        aluno_id: id,
+        turma_id: aluno?.turma_id,
+        tenant_id: tenantId,
+        criado_por: professorId,
+        tipo: 'elogio',
+        tipo_id: elogioTipo,
+        descricao: elogioDesc,
+        status: 'PENDENTE',
+        created_at: dateToSave
+      };
+      await (supabase as any).from('aluno_eventos_disciplinares').insert(profPayload);
+
+      setElogioTipo('');
+      setElogioDesc('');
+      setElogioData(new Date());
+      setSaving(false);
+      toast({ title: 'Elogio enviado para aprovação!' });
+      return;
+    }
+
     await supabase.from('elogios').insert(payload);
 
     // Injeção inline de atualização da nota
@@ -487,6 +560,40 @@ export default function AlunoDetalhe() {
     toast({ title: 'Elogio registrado!' });
   };
 
+  const handlePedagogico = async () => {
+    if (!pedagogicoTipo || !pedagogicoDesc.trim() || !pedagogicoData) {
+      toast({ title: 'Preencha todos os campos e a data', variant: 'destructive' });
+      return;
+    }
+    setSaving(true);
+
+    const dateToSave = pedagogicoData ? pedagogicoData.toISOString() : new Date().toISOString();
+
+    const payload: any = {
+      aluno_id: id,
+      turma_id: aluno?.turma_id,
+      tenant_id: tenantId,
+      professor_id: professorId,
+      tipo: pedagogicoTipo,
+      descricao: pedagogicoDesc,
+      status: 'PENDENTE',
+      created_at: dateToSave
+    };
+
+    const { error } = await (supabase as any).from('aluno_eventos_pedagogicos').insert(payload);
+
+    if (error) {
+      console.error('Erro ao registrar evento pedagógico:', error);
+      toast({ title: 'Erro ao registrar evento', variant: 'destructive' });
+    } else {
+      toast({ title: 'Evento pedagógico enviado para aprovação!' });
+      setPedagogicoTipo('');
+      setPedagogicoDesc('');
+      setPedagogicoData(new Date());
+    }
+    setSaving(false);
+  };
+
   const handleMudarTurma = async () => {
     if (!novaTurma) {
       toast({ title: 'Selecione uma turma', variant: 'destructive' });
@@ -497,7 +604,11 @@ export default function AlunoDetalhe() {
       return;
     }
     if (!confirm('Deseja realmente transferir este aluno para a nova turma?')) return;
-    const { error } = await supabase.from('alunos').update({ turma_id: novaTurma }).eq('id', id);
+
+    let updateData: any = { turma_id: novaTurma };
+    if (tenantId) updateData.tenant_id = tenantId;
+
+    const { error } = await supabase.from('alunos').update(updateData).eq('id', id);
     if (error) {
       toast({ title: 'Erro ao mudar turma', variant: 'destructive' });
     } else {
@@ -595,7 +706,7 @@ export default function AlunoDetalhe() {
 
     const anoLetivo = getCurrentAnoLetivo();
 
-    const { error } = await supabase.from('faltas').insert({
+    const payload: any = {
       aluno_id: id,
       data_inicio: format(faltaDataInicio, 'yyyy-MM-dd'),
       data_fim: format(faltaDataFim, 'yyyy-MM-dd'),
@@ -603,7 +714,11 @@ export default function AlunoDetalhe() {
       detalhes: faltaDetalhes || null,
       lancado_por: user?.id,
       ano_letivo: anoLetivo
-    });
+    };
+
+    if (tenantId) payload.tenant_id = tenantId;
+
+    const { error } = await supabase.from('faltas').insert(payload);
 
     if (error) {
       toast({ title: 'Erro ao registrar falta', variant: 'destructive' });
@@ -1059,9 +1174,13 @@ export default function AlunoDetalhe() {
 
         {/* Lançar section */}
         <Tabs defaultValue="anotacoes" className="w-full">
-          <TabsList className="flex flex-col h-auto md:grid md:grid-cols-3 md:h-10 bg-muted/30 p-1 md:bg-muted">
+          <TabsList className={cn(
+            "flex flex-col h-auto bg-muted/30 p-1 md:bg-muted",
+            isProfessor ? "md:grid md:grid-cols-4 md:h-10" : "md:grid md:grid-cols-3 md:h-10"
+          )}>
             <TabsTrigger value="anotacoes" className="w-full py-2 md:py-1.5 focus:z-10">Lançar Anotações</TabsTrigger>
             <TabsTrigger value="elogios" className="w-full py-2 md:py-1.5 focus:z-10">Lançar Elogios</TabsTrigger>
+            {isProfessor && <TabsTrigger value="pedagogico" className="w-full py-2 md:py-1.5 focus:z-10">Lançar Pedagógico</TabsTrigger>}
             <TabsTrigger value="faltas" className="w-full py-2 md:py-1.5 focus:z-10">Lançar Faltas</TabsTrigger>
           </TabsList>
           <TabsContent value="anotacoes" className="card-military p-4 mt-6">
@@ -1111,6 +1230,29 @@ export default function AlunoDetalhe() {
               </Button>
             </div >
           </TabsContent >
+          {isProfessor && (
+            <TabsContent value="pedagogico" className="card-military p-4 mt-6">
+              <div className="space-y-4">
+                <div className="flex gap-2">
+                  <Select value={pedagogicoTipo} onValueChange={setPedagogicoTipo}>
+                    <SelectTrigger className="w-1/2"><SelectValue placeholder="Tipo do evento" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="nao_fez_tarefa">Não fez tarefa</SelectItem>
+                      <SelectItem value="participativo">Aluno participativo</SelectItem>
+                      <SelectItem value="sem_material">Sem material</SelectItem>
+                      <SelectItem value="conversas_paralelas">Conversas paralelas</SelectItem>
+                      <SelectItem value="outros">Outros</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <DateInput value={pedagogicoData} onChange={setPedagogicoData} placeholder="Data do Evento" className="w-1/2" />
+                </div>
+                <Textarea placeholder="Descrição..." value={pedagogicoDesc} onChange={e => setPedagogicoDesc(e.target.value)} />
+                <Button onClick={handlePedagogico} disabled={saving} className="btn-military bg-accent hover:bg-accent/90">
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Registrar Pedagógico'}
+                </Button>
+              </div>
+            </TabsContent>
+          )}
           <TabsContent value="faltas" className="card-military p-4 mt-6">
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

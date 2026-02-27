@@ -10,11 +10,15 @@ interface AuthContextType {
   loading: boolean;
   isAdmin: boolean;
   isMonitor: boolean;
+  isProfessor: boolean;
+  professorId: string | null;
+  tenantId: string | null;
   aal: AalData | null;
   hasMfaEnabled: boolean;
   needsMfaVerification: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, nome: string) => Promise<{ error: Error | null }>;
+  signUpProfessor: (cpf: string, birthDate: string, matricula: string, tenant_id: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   refreshMfaStatus: () => Promise<void>;
 }
@@ -27,29 +31,67 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isMonitor, setIsMonitor] = useState(false);
+  const [isProfessor, setIsProfessor] = useState(false);
+  const [professorId, setProfessorId] = useState<string | null>(null);
+  const [tenantId, setTenantId] = useState<string | null>(null);
   const [aal, setAal] = useState<AalData | null>(null);
   const [hasMfaEnabled, setHasMfaEnabled] = useState(false);
   const initializedRef = useRef(false);
 
   const checkRoles = async (userId: string) => {
     try {
-      const { data } = await supabase
+      // 1. Get roles
+      const { data: rolesData } = await supabase
         .from('user_roles')
         .select('role')
         .eq('user_id', userId);
 
-      if (data) {
-        const roles = data.map(r => r.role);
+      let roles: string[] = [];
+      if (rolesData) {
+        roles = rolesData.map(r => r.role.toLowerCase());
         setIsAdmin(roles.includes('admin'));
         setIsMonitor(roles.includes('monitor') || roles.includes('admin'));
+        setIsProfessor(roles.includes('professor'));
       } else {
         setIsAdmin(false);
         setIsMonitor(false);
+        setIsProfessor(false);
+      }
+
+      // 2. Get profile for tenant_id
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('tenant_id')
+        .eq('id', userId)
+        .single();
+
+      if (profile && (profile as any).tenant_id) {
+        setTenantId((profile as any).tenant_id);
+
+        // 3. If professor, get professor_id
+        if (roles.includes('professor')) {
+          const { data: professor } = await (supabase as any)
+            .from('professores')
+            .select('id')
+            .eq('user_id', userId)
+            .eq('tenant_id', (profile as any).tenant_id)
+            .single();
+
+          if (professor) {
+            setProfessorId(professor.id);
+          }
+        }
+      } else {
+        setTenantId(null);
+        setProfessorId(null);
       }
     } catch (error) {
       console.error('Error checking roles:', error);
       setIsAdmin(false);
       setIsMonitor(false);
+      setIsProfessor(false);
+      setTenantId(null);
+      setProfessorId(null);
     }
   };
 
@@ -100,6 +142,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           setIsAdmin(false);
           setIsMonitor(false);
+          setIsProfessor(false);
+          setProfessorId(null);
+          setTenantId(null);
           setAal(null);
           setHasMfaEnabled(false);
           setLoading(false);
@@ -187,6 +232,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const signUpProfessor = async (cpf: string, birthDate: string, matricula: string, tenant_id: string) => {
+    setLoading(true);
+    try {
+      const email = `${cpf.trim()}@prof.local`;
+      const password = birthDate; // Format usually yyyy-mm-dd
+
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+      });
+
+      if (error) {
+        setLoading(false);
+        return { error };
+      }
+
+      if (data.user) {
+        // Create profile
+        const { error: profileError } = await supabase.from('profiles').insert({
+          id: data.user.id,
+          email,
+          nome: 'PROFESSOR',
+          matricula,
+          tenant_id,
+          tipo: 'PROFESSOR',
+        } as any);
+
+        if (profileError) throw profileError;
+
+        // Create role
+        const { error: roleError } = await supabase.from('user_roles').insert({
+          user_id: data.user.id,
+          role: 'professor' as any,
+          tenant_id,
+        } as any);
+
+        if (roleError) throw roleError;
+      }
+
+      setLoading(false);
+      return { error: null };
+    } catch (err: any) {
+      setLoading(false);
+      return { error: err };
+    }
+  };
+  streams: []
+
   const signOut = async () => {
     setLoading(true);
     await supabase.auth.signOut();
@@ -194,6 +287,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setIsAdmin(false);
     setIsMonitor(false);
+    setIsProfessor(false);
+    setProfessorId(null);
+    setTenantId(null);
     setAal(null);
     setHasMfaEnabled(false);
     setLoading(false);
@@ -207,11 +303,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         isAdmin,
         isMonitor,
+        isProfessor,
+        professorId,
+        tenantId,
         aal,
         hasMfaEnabled,
         needsMfaVerification,
         signIn,
         signUp,
+        signUpProfessor,
         signOut,
         refreshMfaStatus,
       }}

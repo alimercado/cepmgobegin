@@ -24,25 +24,21 @@ export default function PortalPais() {
         setIsLoading(true);
 
         try {
-            // PARENT ACCESS: RPC Call (UPDATES ultimo_acesso)
-
-            // Formatar data de YYYY-MM-DD para DD/MM/YYYY expected by RPC
-            const dateParts = nascimento.split('-');
-            const formattedDate = `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
-
+            // ACESSO DO ALUNO: Validação direta na tabela alunos
+            // Enviar data no formato ISO YYYY-MM-DD (já vem assim do input type="date")
             const { data, error } = await supabase.rpc('portal_pais_get_dashboard', {
                 p_matricula: matricula,
-                p_nascimento: formattedDate
+                p_nascimento: nascimento
             });
 
-            if (error || !data || data.error) {
-                toast.error(error?.message || data?.error || 'Matrícula ou data de nascimento inválida.');
+            if (error || !data || (data as any).error) {
+                toast.error(error?.message || (data as any)?.error || 'Matrícula ou data de nascimento inválida.');
             } else {
                 toast.success('Acesso concedido!');
                 setDashboardData(data);
             }
         } catch (error) {
-            console.error('Login error:', error);
+            console.error('Erro de acesso:', error);
             toast.error('Matrícula ou data de nascimento incorreta.');
         } finally {
             setIsLoading(false);
@@ -182,7 +178,7 @@ export default function PortalPais() {
                     <form onSubmit={handleAccess} className="space-y-6 relative z-10">
                         <div className="space-y-2">
                             <label className="text-sm font-bold text-navy flex items-center gap-2">
-                                <Fingerprint size={16} className="text-accent" /> Número da Matrícula
+                                <Fingerprint size={16} className="text-accent" /> Matrícula do Aluno
                             </label>
                             <Input
                                 placeholder="Ex: 20240001"
@@ -195,7 +191,7 @@ export default function PortalPais() {
 
                         <div className="space-y-2">
                             <label className="text-sm font-bold text-navy flex items-center gap-2">
-                                <Calendar size={16} className="text-accent" /> Data de Nascimento do Aluno
+                                <Calendar size={16} className="text-accent" /> Data de Nascimento
                             </label>
                             <Input
                                 type="date"
@@ -215,7 +211,7 @@ export default function PortalPais() {
                                 <Loader2 className="animate-spin" />
                             ) : (
                                 <span className="flex items-center justify-center gap-2">
-                                    Acessar Painel <Users size={18} />
+                                    Acessar Meu Painel <Users size={18} />
                                 </span>
                             )}
                         </Button>
@@ -232,7 +228,7 @@ export default function PortalPais() {
                     <div className="mt-8 bg-blue-50 p-4 rounded-lg flex gap-3 text-xs text-blue-800 leading-relaxed border border-blue-100">
                         <Info size={24} className="shrink-0 text-blue-500" />
                         <p>
-                            Prezados pais e alunos, utilizem a matrícula oficial e a data de nascimento registrada no ato da matrícula para acessar o portal. Em caso de dúvidas, procure a secretaria.
+                            Utilize sua matrícula oficial e a data de nascimento registrada no ato da matrícula para acessar o portal. Em caso de dúvidas, procure a secretaria.
                         </p>
                     </div>
                 </div>

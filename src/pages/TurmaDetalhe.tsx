@@ -33,7 +33,7 @@ interface Turma {
 
 export default function TurmaDetalhe() {
     const { id } = useParams();
-    const { user } = useAuth();
+    const { user, isProfessor, professorId, tenantId, isAdmin } = useAuth();
     const { toast } = useToast();
     const [turma, setTurma] = useState<Turma | null>(null);
     const [alunos, setAlunos] = useState<Aluno[]>([]);
@@ -58,6 +58,11 @@ export default function TurmaDetalhe() {
     const [novaTurmaId, setNovaTurmaId] = useState('');
     const [tiposAnotacaoDb, setTiposAnotacaoDb] = useState<any[]>([]);
 
+    // Pedagogical event states
+    const [pedagogicoTipo, setPedagogicoTipo] = useState('');
+    const [pedagogicoDesc, setPedagogicoDesc] = useState('');
+    const [pedagogicoData, setPedagogicoData] = useState<Date | undefined>(new Date());
+
     useEffect(() => {
         fetchData();
         carregarTipos();
@@ -80,10 +85,20 @@ export default function TurmaDetalhe() {
         if (!id) return;
         setLoading(true);
         try {
+            let turmasQuery = (supabase.from('turmas') as any).select('*').eq('id', id);
+            let alunosQuery = (supabase.from('alunos') as any).select('*').eq('turma_id', id);
+            let allTurmasQuery = (supabase.from('turmas') as any).select('*');
+
+            if (tenantId) {
+                turmasQuery = turmasQuery.eq('tenant_id', tenantId);
+                alunosQuery = alunosQuery.eq('tenant_id', tenantId);
+                allTurmasQuery = allTurmasQuery.eq('tenant_id', tenantId);
+            }
+
             const [{ data: turmaData }, { data: alunosData }, { data: allTurmas }] = await Promise.all([
-                supabase.from('turmas').select('*').eq('id', id).single(),
-                supabase.from('alunos').select('*').eq('turma_id', id).order('nome'),
-                supabase.from('turmas').select('*').order('ano_letivo', { ascending: false })
+                turmasQuery.single(),
+                alunosQuery.order('nome'),
+                allTurmasQuery.order('ano_letivo', { ascending: false })
             ]);
 
             if (turmaData) setTurma(turmaData);
@@ -120,6 +135,24 @@ export default function TurmaDetalhe() {
                     ano_letivo: anoLetivo,
                     created_at: dateToSave
                 };
+
+                if (isProfessor) {
+                    // Professor Flow: use aluno_eventos_disciplinares
+                    const profPayload: any = {
+                        aluno_id: aluno.id,
+                        turma_id: id,
+                        tenant_id: tenantId,
+                        criado_por: professorId,
+                        tipo: 'anotacao',
+                        tipo_id: anotacaoTipo, // Store ID if needed for detail
+                        descricao: anotacaoDesc,
+                        status: 'PENDENTE',
+                        created_at: dateToSave
+                    };
+                    await (supabase as any).from('aluno_eventos_disciplinares').insert(profPayload);
+                    continue; // Skip the rest of the logic for professor
+                }
+
                 await supabase.from('anotacoes').insert(payload);
 
                 // 2. Acúmulos (Busca individual para lógica exata)
@@ -254,6 +287,24 @@ export default function TurmaDetalhe() {
                     ano_letivo: anoLetivo,
                     created_at: dateToSave
                 };
+
+                if (isProfessor) {
+                    // Professor Flow: use aluno_eventos_disciplinares
+                    const profPayload: any = {
+                        aluno_id: aluno.id,
+                        turma_id: id,
+                        tenant_id: tenantId,
+                        criado_por: professorId,
+                        tipo: 'elogio',
+                        tipo_id: elogioTipo,
+                        descricao: elogioDesc || 'Elogio coletivo para a turma',
+                        status: 'PENDENTE',
+                        created_at: dateToSave
+                    };
+                    await (supabase as any).from('aluno_eventos_disciplinares').insert(profPayload);
+                    continue; // Skip rest of logic
+                }
+
                 await supabase.from('anotacoes').insert(payload);
 
                 // Cálculo seguro de nota em lote
@@ -393,6 +444,45 @@ export default function TurmaDetalhe() {
         }
     };
 
+    const handleBulkPedagogico = async () => {
+        if (!pedagogicoTipo || !pedagogicoDesc.trim()) {
+            toast({ title: 'Preencha todos os campos', variant: 'destructive' });
+            return;
+        }
+        if (!confirm(`Deseja aplicar este evento pedagógico a todos os ${alunos.length} alunos?`)) return;
+
+        setIsBulkProcessing(true);
+        try {
+            const dateToSave = pedagogicoData ? pedagogicoData.toISOString() : new Date().toISOString();
+
+            for (const aluno of alunos) {
+                const payload: any = {
+                    aluno_id: aluno.id,
+                    turma_id: id,
+                    tenant_id: tenantId,
+                    professor_id: professorId,
+                    tipo: pedagogicoTipo,
+                    descricao: pedagogicoDesc,
+                    status: 'PENDENTE',
+                    created_at: dateToSave
+                };
+
+                const { error } = await (supabase as any).from('aluno_eventos_pedagogicos').insert(payload);
+                if (error) throw error;
+            }
+
+            toast({ title: 'Eventos pedagógicos registrados em lote!' });
+            setPedagogicoTipo('');
+            setPedagogicoDesc('');
+            setPedagogicoData(new Date());
+        } catch (error: any) {
+            console.error('Erro no lançamento pedagógico:', error);
+            toast({ title: 'Erro no lançamento em lote', description: error.message, variant: 'destructive' });
+        } finally {
+            setIsBulkProcessing(false);
+        }
+    };
+
     const filteredAlunos = (alunos || []).filter(a =>
         (a.nome || '').toLowerCase().includes(search.toLowerCase()) ||
         (a.matricula || '').includes(search)
@@ -450,9 +540,10 @@ export default function TurmaDetalhe() {
                     <Label className="text-xs font-bold text-accent uppercase mb-2 block">Lançamento em Lote (Toda a Turma)</Label>
 
                     <Tabs defaultValue="anotacoes" className="w-full">
-                        <TabsList className="grid grid-cols-4 bg-muted/50 mb-4 h-9">
+                        <TabsList className="grid grid-cols-5 bg-muted/50 mb-4 h-9">
                             <TabsTrigger value="anotacoes" className="text-[10px] uppercase font-bold">Anotações</TabsTrigger>
                             <TabsTrigger value="elogios" className="text-[10px] uppercase font-bold">Elogios</TabsTrigger>
+                            <TabsTrigger value="pedagogico" className="text-[10px] uppercase font-bold">Pedagógico</TabsTrigger>
                             <TabsTrigger value="faltas" className="text-[10px] uppercase font-bold">Faltas</TabsTrigger>
                             <TabsTrigger value="transfer" className="text-[10px] uppercase font-bold">Mudar</TabsTrigger>
                         </TabsList>
@@ -506,6 +597,32 @@ export default function TurmaDetalhe() {
                             <Button className="w-full btn-gold h-9" size="sm" onClick={handleBulkElogio} disabled={isBulkProcessing || alunos.length === 0}>
                                 {isBulkProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Award className="h-4 w-4 mr-2" />}
                                 Elogiar Todos
+                            </Button>
+                        </TabsContent>
+
+                        <TabsContent value="pedagogico" className="space-y-3 mt-0">
+                            <div className="flex gap-2">
+                                <Select value={pedagogicoTipo} onValueChange={setPedagogicoTipo}>
+                                    <SelectTrigger className="h-9 w-1/2"><SelectValue placeholder="Tipo do evento" /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="nao_fez_tarefa">Não fez tarefa</SelectItem>
+                                        <SelectItem value="participativo">Aluno participativo</SelectItem>
+                                        <SelectItem value="sem_material">Sem material</SelectItem>
+                                        <SelectItem value="conversas_paralelas">Conversas paralelas</SelectItem>
+                                        <SelectItem value="outros">Outros</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <DateInput value={pedagogicoData} onChange={setPedagogicoData} placeholder="Data" className="w-1/2" />
+                            </div>
+                            <Textarea
+                                placeholder="Descrição do evento pedagógico..."
+                                value={pedagogicoDesc}
+                                onChange={e => setPedagogicoDesc(e.target.value)}
+                                className="min-h-[60px] text-sm"
+                            />
+                            <Button className="w-full btn-military h-9 bg-accent hover:bg-accent/90" size="sm" onClick={handleBulkPedagogico} disabled={isBulkProcessing || alunos.length === 0}>
+                                {isBulkProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4 mr-2" />}
+                                Aplicar Pedagógico
                             </Button>
                         </TabsContent>
 

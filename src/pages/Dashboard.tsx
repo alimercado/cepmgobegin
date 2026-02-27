@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -40,7 +41,9 @@ interface Evento {
 }
 
 export default function Dashboard() {
-  const { isAdmin, isMonitor, user } = useAuth();
+  const navigate = useNavigate();
+  const { isAdmin, isMonitor, isProfessor, professorId, tenantId, user } = useAuth();
+  const [professorTurmas, setProfessorTurmas] = useState<any[]>([]);
   const [stats, setStats] = useState<Stats>({
     totalAlunos: 0,
     totalTurmas: 0,
@@ -66,6 +69,10 @@ export default function Dashboard() {
       fetchStats();
     }
 
+    if (isProfessor) {
+      fetchProfessorTurmas();
+    }
+
     // Everyone sees events (Agenda)
     fetchAgenda();
 
@@ -81,6 +88,22 @@ export default function Dashboard() {
       }
     }
   }, [isAdmin, isMonitor]);
+
+  const fetchProfessorTurmas = async () => {
+    if (!professorId) return;
+    try {
+      const { data } = await (supabase as any)
+        .from('professor_turmas')
+        .select('turmas (*)')
+        .eq('professor_id', professorId);
+
+      if (data) {
+        setProfessorTurmas(data.map((item: any) => item.turmas));
+      }
+    } catch (error) {
+      console.error('Error fetching professor turmas:', error);
+    }
+  };
 
   const fetchStats = async () => {
     try {
@@ -242,7 +265,7 @@ export default function Dashboard() {
   };
 
   // Conteúdo para usuários sem role (nem admin nem monitor)
-  if (!isAdmin && !isMonitor) {
+  if (!isAdmin && !isMonitor && !isProfessor) {
     return (
       <div className="space-y-8">
         <div className="flex items-center gap-6">
@@ -299,15 +322,57 @@ export default function Dashboard() {
               <motion.h1
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="text-2xl md:text-3xl font-serif font-bold text-foreground"
+                className="text-2xl md:text-3xl font-serif font-bold text-gold"
               >
                 Início
               </motion.h1>
-              <p className="text-muted-foreground mt-1 text-sm md:text-base">Sistema de Monitores - CMTO</p>
+              <p className="text-secondary-foreground mt-1 text-sm md:text-base">
+                {isProfessor ? 'Portal do Professor' : 'Sistema de Monitores'} - CMTO
+              </p>
             </div>
           </div>
-          <BackupExport isAdmin={isAdmin} />
+          <div className="flex gap-2">
+            {isProfessor && (
+              <Button onClick={() => navigate('/turmas')} className="bg-olive hover:bg-olive-dark">
+                <BookOpen className="mr-2 h-4 w-4" /> Ver Todas Minhas Turmas
+              </Button>
+            )}
+            <BackupExport isAdmin={isAdmin} />
+          </div>
         </div>
+
+        {isProfessor && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          >
+            <div className="md:col-span-2 lg:col-span-3">
+              <h2 className="text-xl font-serif font-bold mb-4 flex items-center gap-2">
+                <Users className="text-olive" /> Suas Turmas Atribuídas
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {professorTurmas.map((turma) => (
+                  <div key={turma.id} className="card-military p-4 hover:border-olive/50 transition-colors cursor-pointer" onClick={() => navigate(`/turmas/${turma.id}`)}>
+                    <h3 className="font-bold text-navy">{turma.nome}</h3>
+                    <p className="text-sm text-muted-foreground">Ano Letivo: {turma.ano_letivo}</p>
+                    <div className="mt-4 flex gap-2">
+                      <Button size="sm" variant="outline" className="text-xs h-7 border-orange-200 text-orange-700 hover:bg-orange-50">
+                        Lançar Anotação
+                      </Button>
+                      <Button size="sm" variant="outline" className="text-xs h-7 border-emerald-200 text-emerald-700 hover:bg-emerald-50">
+                        Lançar Elogio
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                {professorTurmas.length === 0 && (
+                  <p className="text-muted-foreground italic col-span-full">Nenhuma turma atribuída encontrada.</p>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

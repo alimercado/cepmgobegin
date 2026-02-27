@@ -8,6 +8,7 @@ import { safeArray, safeString } from '@/utils/safe-rendering';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
 import {
     Dialog,
     DialogContent,
@@ -28,6 +29,7 @@ interface Turma {
 }
 
 export default function Turmas() {
+    const { user, isProfessor, professorId, tenantId } = useAuth();
     const [turmas, setTurmas] = useState<Turma[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -38,6 +40,8 @@ export default function Turmas() {
     const { toast } = useToast();
     const navigate = useNavigate();
 
+    const { isAdmin } = useAuth();
+
     useEffect(() => {
         fetchTurmas();
     }, []);
@@ -46,9 +50,23 @@ export default function Turmas() {
         setLoading(true);
         try {
             console.log('Fetching turmas...');
-            const { data: turmasData, error: turmasError } = await supabase
-                .from('turmas')
-                .select('*')
+            let query = (supabase.from('turmas') as any).select('*');
+
+            if (tenantId) {
+                query = query.eq('tenant_id', tenantId);
+            }
+
+            if (isProfessor && professorId) {
+                const { data: assignedTurmas } = await (supabase as any)
+                    .from('professor_turmas')
+                    .select('turma_id')
+                    .eq('professor_id', professorId);
+
+                const assignedIds = (assignedTurmas || []).map((t: any) => t.turma_id);
+                query = query.in('id', assignedIds);
+            }
+
+            const { data: turmasData, error: turmasError } = await query
                 .order('ano_letivo', { ascending: false })
                 .order('nome');
 
@@ -60,10 +78,15 @@ export default function Turmas() {
             console.log(`Fetched ${turmasData?.length || 0} turmas`);
 
             // Manual counts of alunos
-            const { data: alunosData, error: alunosError } = await (supabase
-                .from('alunos') as any)
+            let alunosQuery = (supabase.from('alunos') as any)
                 .select('turma_id')
                 .eq('arquivado', false);
+
+            if (tenantId) {
+                alunosQuery = alunosQuery.eq('tenant_id', tenantId);
+            }
+
+            const { data: alunosData, error: alunosError } = await alunosQuery;
 
             if (alunosError) {
                 console.warn('Error fetching alumno counts:', alunosError);

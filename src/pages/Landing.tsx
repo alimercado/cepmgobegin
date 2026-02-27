@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Shield, Users, UserRound, ArrowRight } from 'lucide-react';
+import { Shield, Users, UserRound, ArrowRight, GraduationCap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import brasao from '@/assets/brasao-cmto.png';
 
@@ -9,24 +9,38 @@ export default function Landing() {
 
     const roles = [
         {
-            id: 'monitor',
+            id: 'ADMIN',
             title: 'Monitores / Admin',
             description: 'Acesso restrito ao corpo docente e administrativo para gestão escolar.',
             icon: Shield,
-            path: '/login',
             color: 'bg-olive',
             hoverColor: 'hover:bg-olive-light'
         },
         {
-            id: 'pais',
-            title: 'Portal dos Pais',
+            id: 'ALUNO',
+            title: 'Portal da Família',
             description: 'Acompanhamento do desempenho, frequência e comportamento do aluno.',
             icon: Users,
-            path: '/pais',
             color: 'bg-navy',
             hoverColor: 'hover:bg-navy-light'
+        },
+        {
+            id: 'PROFESSOR',
+            title: 'Portal do Professor',
+            description: 'Lançamento de ocorrências, acompanhamento de turmas e diário de classe.',
+            icon: GraduationCap,
+            color: 'bg-gold',
+            hoverColor: 'hover:bg-gold-light'
         }
     ];
+
+    const handlePortalAccess = (role: string) => {
+        if (role === 'ALUNO') {
+            navigate('/pais');
+        } else {
+            navigate(`/login?role=${role}`);
+        }
+    };
 
     return (
         <div className="min-h-screen bg-hero-gradient flex flex-col items-center justify-center p-4">
@@ -43,14 +57,14 @@ export default function Landing() {
                 </p>
             </motion.div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto mt-10">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto mt-10">
                 {roles.map((role, index) => (
                     <motion.div
                         key={role.title}
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.1 }}
-                        onClick={() => navigate(role.path)}
+                        onClick={() => handlePortalAccess(role.id)}
                         className="card-military p-8 bg-card/95 backdrop-blur-md border-b-4 border-b-accent shadow-xl hover:shadow-2xl transition-all cursor-pointer group flex flex-col h-full"
                     >
                         <div className="flex-1">
@@ -70,7 +84,7 @@ export default function Landing() {
 
                         <Button
                             className="w-full bg-navy group-hover:bg-accent text-white font-bold py-6 transition-colors"
-                            onClick={(e) => { e.stopPropagation(); navigate(role.path); }}
+                            onClick={(e) => { e.stopPropagation(); handlePortalAccess(role.id); }}
                         >
                             Acessar Portal
                             <ArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" />

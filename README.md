@@ -1,82 +1,22 @@
-<<<<<<< HEAD
 # cepmgobegin
 
 Sistema de gestão para colégios militares.
 
-## Welcome to your Lovable project
+## Sobre o Projeto
 
-Este projeto foi integrado com o Lovable para facilitar o desenvolvimento e a implantação.
-=======
-# CMTO - Projeto Militar
->>>>>>> 1a215d4 (Fix: Supabase connection and authentication flow.)
+Este projeto é uma plataforma completa para a gestão administrativa e pedagógica de colégios militares, integrando funcionalidades de controle disciplinar, gerenciamento de alunos, professores e monitores.
 
-Este projeto é uma aplicação para gestão de projetos militares.
+## Tecnologias Utilizadas
 
-## Tecnologias Utlizadas
+- **Frontend**: React, TypeScript, Vite
+- **Estilização**: Tailwind CSS, Shadcn/UI
+- **Backend/Database**: Supabase (PostgreSQL, Auth, RLS)
+- **Integração**: Lovable
 
-- Vite
-- React
-- Supabase
-- Tailwind CSS
-- Shadcn/UI
+## Funcionalidades Principais
 
-<<<<<<< HEAD
-=======
-## How can I edit this code?
-
-There are several ways of editing your application.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
->>>>>>> 1a215d4 (Fix: Supabase connection and authentication flow.)
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-<<<<<<< HEAD
-=======
-
-## Deployment
-
-Este projeto pode ser publicado em serviços como Vercel, Netlify ou GitHub Pages.
-
->>>>>>> 1a215d4 (Fix: Supabase connection and authentication flow.)
+- Autenticação e Gestão de Perfis (Admin/Monitor/Professor)
+- Controle de Turmas e Alunos
+- Registro de Anotações Disciplinares e Elogios
+- Agenda Escolar e Informativos
+- Portal do Aluno e do Responsável

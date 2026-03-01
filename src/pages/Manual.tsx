@@ -55,7 +55,7 @@ export default function Manual() {
             <div className="card-military overflow-hidden">
                 <div className="bg-navy p-8 text-white relative">
                     <div className="relative z-10">
-                        <h2 className="text-2xl font-serif font-bold mb-2">Regulamento Disciplinar CMTO</h2>
+                        <h2 className="text-2xl font-serif font-bold mb-2">Regulamento Disciplinar CEPMGO</h2>
                         <p className="text-blue-200 text-sm max-w-md">
                             Guia completo sobre deveres, direitos, uniformes e normas de conduta do Colégio Militar do Tocantins.
                         </p>

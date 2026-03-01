@@ -16,13 +16,15 @@ import {
   FileSearch,
   Settings,
   ChevronRight,
+  GraduationCap,
+  Users2,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import brasao from '@/assets/brasao-cmto.png';
+import brasao from '@/assets/brasao-cepmgo.png';
 
 export function Navbar() {
-  const { isAdmin, isMonitor, signOut } = useAuth();
+  const { isAdmin, isMonitor, isProfessor, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -43,6 +45,8 @@ export function Navbar() {
     { path: '/settings', label: 'Configurações', icon: Settings, always: true },
     { path: '/administracao', label: 'Administração', icon: Shield, showIf: isAdmin },
     { path: '/seguranca', label: 'Segurança', icon: ShieldCheck, showIf: isAdmin },
+    { path: '/admin/professores', label: 'Professores', icon: Users2, showIf: isMonitor },
+    { path: '/professor/anotacoes', label: 'Portal Professor', icon: GraduationCap, showIf: isProfessor },
   ];
 
   const allItems = navItems.filter(item => item.always || item.showIf);
@@ -55,19 +59,19 @@ export function Navbar() {
           <Link to="/dashboard" className="flex items-center gap-2 shrink-0 group relative">
             <motion.img
               src={brasao}
-              alt="Brasão CMTO"
+              alt="Brasão CEPMGO"
               className="h-9 sm:h-11 w-auto"
               whileHover={{ scale: 1.05 }}
               transition={{ type: 'spring', stiffness: 300 }}
             />
             <span className="hidden sm:block text-base font-serif font-bold text-[#D4AF37]">
-              CMTO-I
+              CEPMGO-I
             </span>
             {/* Tooltip */}
             <div className="absolute left-0 top-full mt-2 hidden group-hover:block z-50">
               <div className="bg-card border border-accent shadow-lg rounded-md px-3 py-2 text-xs text-foreground whitespace-nowrap">
-                <p className="font-semibold text-accent">CMTO-I  Unidade I</p>
-                <p className="text-muted-foreground">Palmas - TO</p>
+                <p className="font-semibold text-accent">CEPMGO-I  Unidade I</p>
+                <p className="text-muted-foreground">Goiânia-GO</p>
               </div>
             </div>
           </Link>
@@ -203,7 +207,7 @@ export function Navbar() {
               </div>
 
               <div className="p-4 bg-navy/5 border-t border-navy/5 text-[10px] text-center text-navy/40 uppercase tracking-widest font-bold">
-                CMTO - Gestão Escolar v2.0
+                CEPMGO - Gestão Escolar v2.0
               </div>
             </motion.div>
           )}

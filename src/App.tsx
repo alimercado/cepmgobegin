@@ -25,6 +25,8 @@ import PoliticaPrivacidade from "./pages/PoliticaPrivacidade";
 import Settings from "./pages/Settings";
 import SecurityAudit from "./pages/SecurityAudit";
 import NotFound from "./pages/NotFound";
+import PortalProfessor from "./pages/PortalProfessor";
+import GerenciarProfessores from "./pages/GerenciarProfessores";
 
 const queryClient = new QueryClient();
 
@@ -62,11 +64,13 @@ function App() {
                 <Route path="/manual" element={<Manual />} />
                 <Route path="/relatorios" element={<Relatorios />} />
                 <Route path="/settings" element={<Settings />} />
+                <Route path="/professor/anotacoes" element={<PortalProfessor />} />
 
                 {/* Admin Only */}
                 <Route element={<ProtectedRoute requireAdmin><Outlet /></ProtectedRoute>}>
                   <Route path="/administracao" element={<Monitores />} />
                   <Route path="/seguranca" element={<SecurityAudit />} />
+                  <Route path="/admin/professores" element={<GerenciarProfessores />} />
                 </Route>
               </Route>
 

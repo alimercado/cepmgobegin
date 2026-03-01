@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import brasao from '@/assets/brasao-cmto.png';
+import brasao from '@/assets/brasao-cepmgo.png';
 
 export default function MfaVerify() {
     const [code, setCode] = useState('');
@@ -47,7 +47,7 @@ export default function MfaVerify() {
                 className="w-full max-w-md"
             >
                 <div className="text-center mb-8">
-                    <img src={brasao} alt="Brasão CMTO" className="h-20 w-auto mx-auto mb-4" />
+                    <img src={brasao} alt="Brasão CEPMGO" className="h-20 w-auto mx-auto mb-4" />
                     <h1 className="text-2xl font-serif font-bold text-gold">Verificação de Segurança</h1>
                     <p className="text-secondary-foreground/60">Insira o código do seu autenticador</p>
                 </div>

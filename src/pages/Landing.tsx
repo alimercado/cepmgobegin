@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Shield, Users, UserRound, ArrowRight, GraduationCap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import brasao from '@/assets/brasao-cmto.png';
+import brasao from '@/assets/brasao-cepmgo.png';
 
 export default function Landing() {
     const navigate = useNavigate();
@@ -26,7 +26,7 @@ export default function Landing() {
         },
         {
             id: 'PROFESSOR',
-            title: 'Portal do Professor',
+            title: 'Portal do Professor - CEPMGO', // Changed from 'Portal do Professor'
             description: 'Lançamento de ocorrências, acompanhamento de turmas e diário de classe.',
             icon: GraduationCap,
             color: 'bg-gold',
@@ -49,8 +49,8 @@ export default function Landing() {
                 animate={{ opacity: 1, y: 0 }}
                 className="text-center mb-12"
             >
-                <img src={brasao} alt="Brasão CMTO" className="h-32 w-auto mx-auto mb-6 drop-shadow-2xl animate-float" />
-                <h1 className="text-4xl md:text-5xl font-serif font-bold text-gold mb-2 text-glow-gold">CMTO</h1>
+                <img src={brasao} alt="Brasão CEPMGO" className="h-32 w-auto mx-auto mb-6 drop-shadow-2xl animate-float" />
+                <h1 className="text-4xl md:text-5xl font-serif font-bold text-gold mb-2 text-glow-gold">CEPMGO</h1>
                 <p className="text-secondary-foreground/80 text-lg max-w-2xl mx-auto">
                     Colégio Militar do Tocantins
                     <br />Sistema de Gestão Escolar Militar
@@ -99,7 +99,7 @@ export default function Landing() {
                 transition={{ delay: 1 }}
                 className="mt-12 text-sm text-secondary-foreground/60"
             >
-                © 2026 CMTO | by Cândigo, Magalhães & Araújo-Todos os direitos reservados
+                © 2026 CEPMGO | by Cândigo, Magalhães & Araújo-Todos os direitos reservados
             </motion.p>
         </div>
     );

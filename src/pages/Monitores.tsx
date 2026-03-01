@@ -21,7 +21,9 @@ import {
     FileSearch,
     BookOpen,
     Upload,
-    ExternalLink
+    ExternalLink,
+    ClipboardCheck,
+    Clock,
 } from "lucide-react";
 import { safeDate, safeFormat, safeArray, safeString } from '@/utils/safe-rendering';
 import { Button } from '@/components/ui/button';
@@ -126,15 +128,30 @@ export default function Monitores() {
     const [showArchivedManuais, setShowArchivedManuais] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    // --- APROVAÇÕES STATE ---
+    interface EventoPendente {
+        id: string; aluno_id: string; turma_id: string | null;
+        tipo: string; descricao: string | null; status: string;
+        professor_id: string | null; created_at: string;
+        aluno_nome?: string; professor_nome?: string;
+    }
+    const [eventosPendentes, setEventosPendentes] = useState<EventoPendente[]>([]);
+    const [loadingAprovacoes, setLoadingAprovacoes] = useState(false);
+    const [actioningId, setActioningId] = useState<string | null>(null);
+
+
     useEffect(() => {
         fetchMonitores();
         fetchAccessData();
         fetchManuais();
+        fetchEventosPendentes();
     }, [showArchivedManuais]);
 
     const handleTabChange = (value: string) => {
         setSearchParams({ tab: value });
+        if (value === 'aprovacoes') fetchEventosPendentes();
     };
+
 
     // --- MONITORES LOGIC ---
     const fetchMonitores = async () => {
@@ -495,6 +512,80 @@ export default function Monitores() {
         safeString(item.matricula).includes(accessSearch)
     );
 
+    // --- APROVAÇÕES LOGIC ---
+    const TIPO_LABEL_APROV: Record<string, string> = {
+        anotacao: 'Anotação', elogio: 'Elogio', observacao: 'Observação', falta: 'Falta',
+    };
+    const tipoBadgeClass = (tipo: string) => {
+        if (tipo === 'elogio' || tipo.startsWith('elogio')) return 'bg-green-500/10 text-green-700 border-green-200';
+        if (tipo === 'falta') return 'bg-red-500/10 text-red-700 border-red-200';
+        return 'bg-orange-500/10 text-orange-700 border-orange-200';
+    };
+
+    const fetchEventosPendentes = async () => {
+        setLoadingAprovacoes(true);
+        try {
+            const { data: eventos, error } = await (supabase as any)
+                .from('aluno_eventos_pedagogicos')
+                .select('id, aluno_id, turma_id, tipo, descricao, status, professor_id, created_at')
+                .eq('status', 'PENDENTE')
+                .order('created_at', { ascending: false });
+
+            if (error) throw error;
+            const list: any[] = eventos || [];
+
+            const alunoIds = [...new Set(list.map((e: any) => e.aluno_id).filter(Boolean))];
+            const profIds = [...new Set(list.map((e: any) => e.professor_id).filter(Boolean))];
+
+            const [alunosRes, profsRes] = await Promise.all([
+                alunoIds.length > 0 ? supabase.from('alunos').select('id, nome').in('id', alunoIds) : Promise.resolve({ data: [] }),
+                profIds.length > 0 ? (supabase as any).from('professores').select('id, nome').in('id', profIds) : Promise.resolve({ data: [] }),
+            ]);
+
+            const alunoMap = new Map<string, string>();
+            ((alunosRes as any).data || []).forEach((a: any) => alunoMap.set(a.id, a.nome));
+            const profMap = new Map<string, string>();
+            ((profsRes as any).data || []).forEach((p: any) => profMap.set(p.id, p.nome));
+
+            const enriched = list.map((e: any) => ({
+                ...e,
+                aluno_nome: alunoMap.get(e.aluno_id) || '—',
+                professor_nome: e.professor_id ? (profMap.get(e.professor_id) || '—') : '—',
+            }));
+
+            setEventosPendentes(enriched);
+        } catch (err: any) {
+            toast.error('Erro ao carregar aprovações: ' + err.message);
+        }
+        setLoadingAprovacoes(false);
+    };
+
+    const handleAprovar = async (ev: any) => {
+        setActioningId(ev.id);
+        const { error } = await (supabase as any)
+            .from('aluno_eventos_pedagogicos').update({ status: 'APROVADO' }).eq('id', ev.id);
+        if (error) toast.error('Erro ao aprovar.');
+        else {
+            toast.success(`Aprovado: ${TIPO_LABEL_APROV[ev.tipo] || ev.tipo} de ${ev.aluno_nome}`);
+            setEventosPendentes(prev => prev.filter((e: any) => e.id !== ev.id));
+        }
+        setActioningId(null);
+    };
+
+    const handleRejeitar = async (ev: any) => {
+        setActioningId(ev.id);
+        const { error } = await (supabase as any)
+            .from('aluno_eventos_pedagogicos').update({ status: 'REJEITADO' }).eq('id', ev.id);
+        if (error) toast.error('Erro ao rejeitar.');
+        else {
+            toast.success(`Rejeitado: ${TIPO_LABEL_APROV[ev.tipo] || ev.tipo}`);
+            setEventosPendentes(prev => prev.filter((e: any) => e.id !== ev.id));
+        }
+        setActioningId(null);
+    };
+
+
+
     return (
         <motion.div
             initial={{ opacity: 0, y: 10 }}
@@ -522,7 +613,16 @@ export default function Monitores() {
                     <TabsTrigger value="manual" className="data-[state=active]:bg-navy data-[state=active]:text-white">
                         <FileSearch className="h-4 w-4 mr-2" /> Gerenciar Manual
                     </TabsTrigger>
+                    <TabsTrigger value="aprovacoes" className="data-[state=active]:bg-navy data-[state=active]:text-white">
+                        <ClipboardCheck className="h-4 w-4 mr-2" /> Aprovações
+                        {eventosPendentes.length > 0 && (
+                            <span className="ml-1.5 inline-flex h-5 w-5 rounded-full bg-red-500 text-white text-[10px] font-bold items-center justify-center">
+                                {eventosPendentes.length}
+                            </span>
+                        )}
+                    </TabsTrigger>
                 </TabsList>
+
 
                 {/* --- TAB: MONITORES --- */}
                 <TabsContent value="monitores" className="space-y-6 mt-0">
@@ -1045,7 +1145,103 @@ export default function Monitores() {
                         )}
                     </div>
                 </TabsContent>
+
+                {/* --- TAB: APROVAÇÕES --- */}
+                <TabsContent value="aprovacoes" className="space-y-4 mt-0">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h2 className="text-xl font-bold text-navy flex items-center gap-2">
+                                <ClipboardCheck className="h-5 w-5 text-accent" /> Aprovações Pendentes
+                            </h2>
+                            <p className="text-sm text-muted-foreground mt-1">
+                                Registros enviados por professores aguardando sua avaliação.
+                            </p>
+                        </div>
+                        <button
+                            onClick={fetchEventosPendentes}
+                            className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border hover:bg-muted/40 transition-all"
+                        >
+                            Atualizar lista
+                        </button>
+                    </div>
+
+                    {loadingAprovacoes ? (
+                        <div className="flex justify-center py-16">
+                            <Loader2 className="h-8 w-8 animate-spin text-accent" />
+                        </div>
+                    ) : eventosPendentes.length === 0 ? (
+                        <div className="text-center py-20 text-muted-foreground card-military border-navy/10">
+                            <ClipboardCheck className="h-12 w-12 mx-auto mb-3 opacity-20" />
+                            <p className="font-semibold text-lg">Nenhum item pendente!</p>
+                            <p className="text-sm mt-1">Todos os registros dos professores foram avaliados.</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            <AnimatePresence>
+                                {eventosPendentes.map((ev: any, i: number) => (
+                                    <motion.div
+                                        key={ev.id}
+                                        initial={{ opacity: 0, y: 6 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, x: 30 }}
+                                        transition={{ delay: i * 0.03 }}
+                                        className="card-military p-4 border-l-4 border-l-yellow-400 hover:shadow-md transition-all"
+                                    >
+                                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                            <div className="flex-1 space-y-1">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <span className={`text-xs font-bold px-2 py-0.5 rounded border ${tipoBadgeClass(ev.tipo)}`}>
+                                                        {TIPO_LABEL_APROV[ev.tipo] || ev.tipo}
+                                                    </span>
+                                                    <span className="flex items-center gap-1 text-xs text-yellow-700 bg-yellow-500/10 px-2 py-0.5 rounded border border-yellow-200">
+                                                        <Clock className="h-3 w-3" /> Pendente
+                                                    </span>
+                                                </div>
+                                                <p className="font-bold text-foreground text-base">{ev.aluno_nome}</p>
+                                                {ev.descricao && (
+                                                    <p className="text-sm text-muted-foreground italic">"{ev.descricao}"</p>
+                                                )}
+                                                <p className="text-xs text-muted-foreground">
+                                                    Professor: <span className="font-semibold text-foreground">{ev.professor_nome}</span>
+                                                    {' · '}
+                                                    {ev.created_at
+                                                        ? new Date(ev.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                                                        : '—'}
+                                                </p>
+                                            </div>
+                                            <div className="flex gap-2 shrink-0">
+                                                <Button
+                                                    id={`btn-aprovar-${ev.id}`}
+                                                    size="sm"
+                                                    disabled={actioningId === ev.id}
+                                                    onClick={() => handleAprovar(ev)}
+                                                    className="bg-green-600 hover:bg-green-700 text-white font-bold gap-1.5"
+                                                >
+                                                    {actioningId === ev.id
+                                                        ? <Loader2 className="h-4 w-4 animate-spin" />
+                                                        : <CheckCircle2 className="h-4 w-4" />}
+                                                    Aprovar
+                                                </Button>
+                                                <Button
+                                                    id={`btn-rejeitar-${ev.id}`}
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={actioningId === ev.id}
+                                                    onClick={() => handleRejeitar(ev)}
+                                                    className="text-red-600 border-red-300 hover:bg-red-50 font-bold gap-1.5"
+                                                >
+                                                    <XCircle className="h-4 w-4" /> Rejeitar
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </motion.div>
+                                ))}
+                            </AnimatePresence>
+                        </div>
+                    )}
+                </TabsContent>
             </Tabs>
+
 
             {/* Global Delete Confirmation for Monitors */}
             <Dialog open={deleteMonitorConfirmOpen} onOpenChange={setDeleteMonitorConfirmOpen}>

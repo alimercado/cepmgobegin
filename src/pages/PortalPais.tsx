@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { supabase } from '@/integrations/supabase/client';
-import brasao from '@/assets/brasao-cmto.png';
+import brasao from '@/assets/brasao-cepmgo.png';
 
 export default function PortalPais() {
     const [matricula, setMatricula] = useState('');
@@ -59,7 +59,7 @@ export default function PortalPais() {
                 <div className="w-full px-4 md:container md:mx-auto md:max-w-4xl md:px-0 py-4 md:py-0">
                     <div className="flex flex-col md:flex-row justify-between items-center mb-6 md:mb-8 gap-4">
                         <div className="flex items-center gap-3 md:gap-4 w-full md:w-auto">
-                            <img src={brasao} alt="Brasão CMTO" className="h-12 w-auto md:h-16" />
+                            <img src={brasao} alt="Brasão CEPMGO" className="h-12 w-auto md:h-16" />
                             <div className="flex-1 md:flex-none">
                                 <h1 className="text-lg md:text-2xl font-bold text-navy leading-tight">
                                     Portal da Família
@@ -163,11 +163,11 @@ export default function PortalPais() {
                 className="w-full max-w-md relative z-10"
             >
                 <div className="text-center mb-8">
-                    <img src={brasao} alt="Brasão CMTO" className="h-24 w-auto mx-auto mb-4 drop-shadow-2xl" />
+                    <img src={brasao} alt="Brasão CEPMGO" className="h-24 w-auto mx-auto mb-4 drop-shadow-2xl" />
                     <h1 className="text-3xl font-serif font-bold text-white">
                         Portal da Família
                     </h1>
-                    <p className="text-blue-200">Acompanhamento Escolar CMTO</p>
+                    <p className="text-blue-200">Acompanhamento Escolar CEPMGO</p>
                 </div>
 
                 <div className="bg-white rounded-xl shadow-2xl p-5 md:p-8 border-t-8 border-accent overflow-hidden relative">

@@ -101,12 +101,27 @@ export default function AlunoDetalhe() {
 
   const [tiposAnotacaoDb, setTiposAnotacaoDb] = useState<any[]>([]);
 
+  // Approved pedagogical events from professors
+  const [pedagogicosAprovados, setPedagogicosAprovados] = useState<any[]>([]);
+
   useEffect(() => {
     fetchAluno();
     fetchTurmas();
     fetchAllHistorico();
     carregarTipos();
+    fetchPedagogicosAprovados();
   }, [id]);
+
+  async function fetchPedagogicosAprovados() {
+    const { data } = await (supabase as any)
+      .from('aluno_eventos_pedagogicos')
+      .select('id, tipo, descricao, status, created_at, professor_id')
+      .eq('aluno_id', id)
+      .eq('status', 'APROVADO')
+      .order('created_at', { ascending: false });
+    setPedagogicosAprovados(data || []);
+  }
+
 
   async function carregarTipos() {
     const { data, error } = await (supabase as any)
@@ -1358,7 +1373,47 @@ export default function AlunoDetalhe() {
             </TabsContent>
           </Tabs>
         </motion.div >
+
+        {/* Anotações Pedagógicas Aprovadas (lançadas por professores) */}
+        {pedagogicosAprovados.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="card-military p-4 mt-6 border-l-4 border-l-[#D4AF37]"
+          >
+            <h3 className="font-serif font-bold text-lg mb-4 flex items-center gap-2">
+              <FileText className="h-5 w-5 text-[#D4AF37]" />
+              Registros do Professor <span className="text-sm font-normal text-muted-foreground">(aprovados)</span>
+            </h3>
+            <div className="space-y-3">
+              {pedagogicosAprovados.map((ev: any) => {
+                const TIPO_LABEL_MAP: Record<string, string> = { anotacao: 'Anotação', elogio: 'Elogio', falta: 'Falta', observacao: 'Observação' };
+                const tipoColor = ev.tipo === 'elogio' ? 'bg-green-500/10 text-green-700 border-green-200' :
+                  ev.tipo === 'falta' ? 'bg-red-500/10 text-red-700 border-red-200' :
+                    'bg-orange-500/10 text-orange-700 border-orange-200';
+                return (
+                  <div key={ev.id} className="flex flex-col md:flex-row md:items-start gap-3 p-3 rounded-lg bg-muted/20 border border-border">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded border ${tipoColor}`}>
+                          {TIPO_LABEL_MAP[ev.tipo] || ev.tipo}
+                        </span>
+                        <span className="text-xs text-muted-foreground font-mono">
+                          {ev.created_at ? new Date(ev.created_at).toLocaleDateString('pt-BR') : '—'}
+                        </span>
+                      </div>
+                      {ev.descricao && (
+                        <p className="text-sm text-foreground/90 italic">"{ev.descricao}"</p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
       </div >
+
     </Layout >
   );
 }

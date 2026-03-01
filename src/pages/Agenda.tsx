@@ -160,7 +160,7 @@ export default function Agenda() {
             <Calendar className="h-8 w-8 text-accent" />
             Agenda
           </h1>
-          <p className="text-muted-foreground mt-1">Eventos e informativos do CMTO-Unidade I</p>
+          <p className="text-muted-foreground mt-1">Eventos e informativos do CEPMGO-Unidade I</p>
         </div>
 
         <div className="flex items-center gap-3">

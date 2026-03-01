@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import brasao from '@/assets/brasao-cmto.png';
+import brasao from '@/assets/brasao-cepmgo.png';
 import { MfaReminder } from '@/components/MfaReminder';
 import { BackupExport } from '@/components/BackupExport';
 import { Button } from '@/components/ui/button';
@@ -271,7 +271,7 @@ export default function Dashboard() {
         <div className="flex items-center gap-6">
           <motion.img
             src={brasao}
-            alt="Brasão CMTO"
+            alt="Brasão CEPMGO"
             className="h-20 w-auto hidden md:block"
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -312,7 +312,7 @@ export default function Dashboard() {
           <div className="flex items-center gap-4 md:gap-6">
             <motion.img
               src={brasao}
-              alt="Brasão CMTO"
+              alt="Brasão CEPMGO"
               className="h-16 w-auto hidden md:block"
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
@@ -327,7 +327,7 @@ export default function Dashboard() {
                 Início
               </motion.h1>
               <p className="text-secondary-foreground mt-1 text-sm md:text-base">
-                {isProfessor ? 'Portal do Professor' : 'Sistema de Monitores'} - CMTO
+                {isProfessor ? 'Portal do Professor' : 'Sistema de Monitores'} - CEPMGO
               </p>
             </div>
           </div>
